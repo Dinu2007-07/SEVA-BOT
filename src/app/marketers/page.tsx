@@ -1,0 +1,309 @@
+"use client";
+
+import React, { useState } from "react";
+import { Building, MapPin, ShoppingBasket } from "lucide-react";
+import {
+  AuthShell,
+  ErrorBanner,
+  formatAuthError,
+  PendingVerificationCard,
+  PhoneOtpField,
+} from "@/components/auth/AuthPrimitives";
+import { MarketerDashboard } from "@/components/marketers/MarketerDashboard";
+import { useTranslation } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
+import type { BuyerCategory } from "@/lib/types";
+
+const BUYER_CATEGORIES: BuyerCategory[] = [
+  "maligai_kadai",
+  "supermarket",
+  "hotel_restaurant",
+  "hostel",
+  "contractor",
+  "wholesale",
+  "other",
+];
+
+export default function MarketersAuthPage() {
+  const { t } = useTranslation();
+  const {
+    activeMarketer,
+    registerMarketer,
+    loginMarketerByPhone,
+    logoutRole,
+  } = useStore();
+
+  const [tab, setTab] = useState<"signup" | "login">("signup");
+  const [error, setError] = useState<string | null>(null);
+
+  // Sign-Up
+  const [businessName, setBusinessName] = useState("");
+  const [buyerCategory, setBuyerCategory] =
+    useState<BuyerCategory>("maligai_kadai");
+  const [phone, setPhone] = useState("");
+  const [signupOtpVerified, setSignupOtpVerified] = useState(false);
+  const [aadhaarOrPan, setAadhaarOrPan] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [gstOrTradeLicense, setGstOrTradeLicense] = useState("");
+
+  // Login
+  const [loginPhone, setLoginPhone] = useState("");
+  const [loginOtpVerified, setLoginOtpVerified] = useState(false);
+
+  const m = t.auth.marketers;
+  const inputCls =
+    "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+
+  if (activeMarketer) {
+    const categoryLabel = m.categories[activeMarketer.buyerCategory];
+
+    if (!activeMarketer.verifiedBadge) {
+      return (
+        <AuthShell roleId="marketers">
+          <PendingVerificationCard
+            roleType="marketer"
+            entityId={activeMarketer.id}
+            name={activeMarketer.businessName}
+            subtitle={`${categoryLabel} · +91 ${activeMarketer.phone} · ${activeMarketer.deliveryAddress}`}
+            title={m.pendingTitle}
+            description={m.pendingDesc}
+            status={activeMarketer.verificationStatus}
+            onLogout={() => logoutRole("marketers")}
+          />
+        </AuthShell>
+      );
+    }
+
+    return <MarketerDashboard marketer={activeMarketer} />;
+  }
+
+  const handleSignUp = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signupOtpVerified) {
+      setError(t.authErrors.invalid_otp);
+      return;
+    }
+    if (
+      !businessName.trim() ||
+      !aadhaarOrPan.trim() ||
+      !deliveryAddress.trim()
+    ) {
+      setError(t.authErrors.required_fields);
+      return;
+    }
+    const res = registerMarketer({
+      businessName,
+      buyerCategory,
+      phone,
+      aadhaarOrPan,
+      deliveryAddress,
+      gstOrTradeLicense,
+    });
+    if (!res.ok) {
+      setError(formatAuthError(t, res.errorCode));
+      return;
+    }
+    setError(null);
+  };
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginOtpVerified) {
+      setError(t.authErrors.invalid_otp);
+      return;
+    }
+    const res = loginMarketerByPhone(loginPhone);
+    if (!res.ok) {
+      setError(formatAuthError(t, res.errorCode));
+      return;
+    }
+    setError(null);
+  };
+
+  return (
+    <AuthShell roleId="marketers">
+      <div className="inline-flex rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] p-1">
+        <button
+          type="button"
+          onClick={() => {
+            setTab("signup");
+            setError(null);
+          }}
+          className={`min-h-10 rounded-xl px-4 text-sm font-bold transition cursor-pointer ${
+            tab === "signup"
+              ? "bg-[#1B4332] text-[#FAF7F0]"
+              : "text-[#1B261E] hover:bg-[#EBE3D2]"
+          }`}
+        >
+          {t.auth.signUpTab}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab("login");
+            setError(null);
+          }}
+          className={`min-h-10 rounded-xl px-4 text-sm font-bold transition cursor-pointer ${
+            tab === "login"
+              ? "bg-[#1B4332] text-[#FAF7F0]"
+              : "text-[#1B261E] hover:bg-[#EBE3D2]"
+          }`}
+        >
+          {t.auth.loginTab}
+        </button>
+      </div>
+
+      <div className="mt-4">
+        <ErrorBanner message={error} />
+      </div>
+
+      {tab === "signup" ? (
+        <form onSubmit={handleSignUp} className="mt-5 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+                <Building className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+                <span>{m.businessNameLabel}</span>
+              </label>
+              <input
+                type="text"
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+                <ShoppingBasket
+                  className="h-4 w-4 text-[#40916C]"
+                  aria-hidden="true"
+                />
+                <span>{m.categoryLabel}</span>
+              </label>
+              <select
+                value={buyerCategory}
+                onChange={(e) => setBuyerCategory(e.target.value as BuyerCategory)}
+                className={inputCls}
+              >
+                {BUYER_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {m.categories[cat]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <PhoneOtpField
+            phone={phone}
+            onPhoneChange={(v) => {
+              setPhone(v);
+              setSignupOtpVerified(false);
+            }}
+            otpVerified={signupOtpVerified}
+            onOtpVerified={() => setSignupOtpVerified(true)}
+            onError={setError}
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                {m.aadhaarPanLabel}
+              </label>
+              <input
+                type="text"
+                value={aadhaarOrPan}
+                onChange={(e) => setAadhaarOrPan(e.target.value.toUpperCase())}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                {m.gstLabel}
+              </label>
+              <input
+                type="text"
+                value={gstOrTradeLicense}
+                onChange={(e) =>
+                  setGstOrTradeLicense(e.target.value.toUpperCase())
+                }
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+              <MapPin className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+              <span>{m.addressLabel}</span>
+            </label>
+            <input
+              type="text"
+              value={deliveryAddress}
+              onChange={(e) => setDeliveryAddress(e.target.value)}
+              className={inputCls}
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+          >
+            {m.submitBtn}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={handleLogin} className="mt-5 space-y-5">
+          <PhoneOtpField
+            phone={loginPhone}
+            onPhoneChange={(v) => {
+              setLoginPhone(v);
+              setLoginOtpVerified(false);
+            }}
+            otpVerified={loginOtpVerified}
+            onOtpVerified={() => setLoginOtpVerified(true)}
+            onError={setError}
+          />
+
+          <button
+            type="submit"
+            className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+          >
+            {m.loginBtn}
+          </button>
+
+          <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+              {t.common.demoHelperTitle}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginPhone("9876511111");
+                  setLoginOtpVerified(true);
+                  setError(null);
+                }}
+                className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] cursor-pointer"
+              >
+                Verified: 9876511111 (Anand Maligai)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginPhone("9876511112");
+                  setLoginOtpVerified(true);
+                  setError(null);
+                }}
+                className="rounded-xl bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] cursor-pointer"
+              >
+                Pending: 9876511112 (Sri Balaji Hotel)
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+    </AuthShell>
+  );
+}

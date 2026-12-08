@@ -1,0 +1,451 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  FileText,
+  MapPin,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
+import {
+  AuthShell,
+  ErrorBanner,
+  formatAuthError,
+  PendingVerificationCard,
+  PhoneOtpField,
+} from "@/components/auth/AuthPrimitives";
+import { FarmerDashboard } from "@/components/farmer/FarmerDashboard";
+import { useTranslation } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
+
+export default function FarmerAuthPage() {
+  const { t } = useTranslation();
+  const {
+    activeFarmer,
+    registerFarmer,
+    loginFarmerByPhone,
+    logoutRole,
+  } = useStore();
+
+  const [mode, setMode] = useState<"signup" | "login">("signup");
+  const [step, setStep] = useState<1 | 2>(1);
+  const [error, setError] = useState<string | null>(null);
+
+  // Step 1 fields
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [aadhaarNumber, setAadhaarNumber] = useState("");
+  const [signupOtpVerified, setSignupOtpVerified] = useState(false);
+
+  // Step 2 fields
+  const [panNumber, setPanNumber] = useState("");
+  const [bankAccountNumber, setBankAccountNumber] = useState("");
+  const [accountHolderName, setAccountHolderName] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [bankBranch, setBankBranch] = useState("");
+  const [city, setCity] = useState("");
+  const [stateName, setStateName] = useState("");
+  const [country, setCountry] = useState("India");
+  const [pattaDetails, setPattaDetails] = useState("");
+
+  // Returning login fields
+  const [loginPhone, setLoginPhone] = useState("");
+  const [loginOtpVerified, setLoginOtpVerified] = useState(false);
+
+  const f = t.auth.farmer;
+  const bigInputCls =
+    "min-h-13 w-full rounded-2xl border border-[#CFC5B0] bg-white px-4 text-base font-semibold text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+
+  // Logged-in farmer view (Pending 6-12 hr lock OR Verified Badge workspace)
+  if (activeFarmer) {
+    if (!activeFarmer.verifiedBadge) {
+      return (
+        <AuthShell roleId="farmer">
+          <PendingVerificationCard
+            roleType="farmer"
+            entityId={activeFarmer.id}
+            name={activeFarmer.fullName}
+            subtitle={`+91 ${activeFarmer.phone} · ${activeFarmer.pattaDetails}`}
+            title={f.pendingTitle}
+            description={f.pendingDesc}
+            status={activeFarmer.verificationStatus}
+            onLogout={() => logoutRole("farmer")}
+          />
+        </AuthShell>
+      );
+    }
+
+    return <FarmerDashboard farmer={activeFarmer} />;
+  }
+
+  const handleNextStep = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (phone.replace(/\D/g, "").length !== 10) {
+      setError(t.authErrors.invalid_phone);
+      return;
+    }
+    if (aadhaarNumber.replace(/\D/g, "").length !== 12) {
+      setError(t.authErrors.invalid_aadhaar);
+      return;
+    }
+    if (!signupOtpVerified) {
+      setError(t.authErrors.invalid_otp);
+      return;
+    }
+    setError(null);
+    if (!accountHolderName && fullName) {
+      setAccountHolderName(fullName);
+    }
+    setStep(2);
+  };
+
+  const handleSubmitKyc = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !panNumber.trim() ||
+      !bankAccountNumber.trim() ||
+      !accountHolderName.trim() ||
+      !bankName.trim() ||
+      !bankBranch.trim() ||
+      !city.trim() ||
+      !stateName.trim() ||
+      !country.trim() ||
+      !pattaDetails.trim()
+    ) {
+      setError(t.authErrors.required_fields);
+      return;
+    }
+    const res = registerFarmer({
+      fullName: fullName || accountHolderName,
+      phone,
+      aadhaarNumber,
+      panNumber,
+      bankAccountNumber,
+      accountHolderName,
+      bankName,
+      bankBranch,
+      city,
+      state: stateName,
+      country,
+      pattaDetails,
+    });
+    if (!res.ok) {
+      setError(formatAuthError(t, res.errorCode));
+      return;
+    }
+    setError(null);
+  };
+
+  const handleReturningLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginOtpVerified) {
+      setError(t.authErrors.invalid_otp);
+      return;
+    }
+    const res = loginFarmerByPhone(loginPhone);
+    if (!res.ok) {
+      setError(formatAuthError(t, res.errorCode));
+      return;
+    }
+    setError(null);
+  };
+
+  return (
+    <AuthShell roleId="farmer">
+      {/* Extra-Simple Big-Button Role Mode Toggle */}
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            setMode("signup");
+            setError(null);
+          }}
+          className={`flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border-2 px-4 py-3 text-base font-extrabold transition cursor-pointer ${
+            mode === "signup"
+              ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0] shadow-sm"
+              : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+          }`}
+        >
+          <UserPlus className="h-5 w-5" aria-hidden="true" />
+          <span>{f.newFarmerBtn}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMode("login");
+            setError(null);
+          }}
+          className={`flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border-2 px-4 py-3 text-base font-extrabold transition cursor-pointer ${
+            mode === "login"
+              ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0] shadow-sm"
+              : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+          }`}
+        >
+          <UserCheck className="h-5 w-5" aria-hidden="true" />
+          <span>{f.returningFarmerBtn}</span>
+        </button>
+      </div>
+
+      <div className="mt-5">
+        <ErrorBanner message={error} />
+      </div>
+
+      {mode === "signup" ? (
+        <div className="mt-5 space-y-5">
+          {/* Step Progress Bar */}
+          <div className="flex items-center gap-2 rounded-2xl bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1B4332] text-xs text-[#FAF7F0]">
+              {step}
+            </span>
+            <span>{step === 1 ? f.step1Badge : f.step2Badge}</span>
+          </div>
+
+          {step === 1 ? (
+            <form onSubmit={handleNextStep} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                  {f.fullNameLabel}
+                </label>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className={bigInputCls}
+                />
+              </div>
+
+              <PhoneOtpField
+                phone={phone}
+                onPhoneChange={(v) => {
+                  setPhone(v);
+                  setSignupOtpVerified(false);
+                }}
+                otpVerified={signupOtpVerified}
+                onOtpVerified={() => setSignupOtpVerified(true)}
+                large
+                onError={setError}
+              />
+
+              <div>
+                <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                  {f.aadhaarLabel}
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={12}
+                  value={aadhaarNumber}
+                  onChange={(e) =>
+                    setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))
+                  }
+                  placeholder="123456789012"
+                  className={bigInputCls}
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-lg font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] cursor-pointer"
+              >
+                <span>{t.auth.continueBtn}</span>
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleSubmitKyc} className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+                    <FileText className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+                    <span>{f.panLabel}</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={panNumber}
+                    onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                    placeholder="ABCDE1234F"
+                    className={bigInputCls}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+                    <Building2 className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+                    <span>{f.bankAccLabel}</span>
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={bankAccountNumber}
+                    onChange={(e) =>
+                      setBankAccountNumber(e.target.value.replace(/\D/g, ""))
+                    }
+                    className={bigInputCls}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                    {f.holderNameLabel}
+                  </label>
+                  <input
+                    type="text"
+                    value={accountHolderName}
+                    onChange={(e) => setAccountHolderName(e.target.value)}
+                    className={bigInputCls}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                    {f.bankNameLabel}
+                  </label>
+                  <input
+                    type="text"
+                    value={bankName}
+                    onChange={(e) => setBankName(e.target.value)}
+                    className={bigInputCls}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                    {f.bankBranchLabel}
+                  </label>
+                  <input
+                    type="text"
+                    value={bankBranch}
+                    onChange={(e) => setBankBranch(e.target.value)}
+                    className={bigInputCls}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+                    <MapPin className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+                    <span>{f.cityLabel}</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className={bigInputCls}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                    {f.stateLabel}
+                  </label>
+                  <input
+                    type="text"
+                    value={stateName}
+                    onChange={(e) => setStateName(e.target.value)}
+                    className={bigInputCls}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                    {f.countryLabel}
+                  </label>
+                  <input
+                    type="text"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className={bigInputCls}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                  {f.pattaLabel}
+                </label>
+                <input
+                  type="text"
+                  value={pattaDetails}
+                  onChange={(e) => setPattaDetails(e.target.value)}
+                  placeholder="Patta No. 418 / Survey 112-2B"
+                  className={bigInputCls}
+                />
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep(1);
+                    setError(null);
+                  }}
+                  className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] px-6 text-base font-bold text-[#1B261E] hover:bg-[#EBE3D2] cursor-pointer"
+                >
+                  <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                  <span>{t.auth.backBtn}</span>
+                </button>
+                <button
+                  type="submit"
+                  className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-lg font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] cursor-pointer"
+                >
+                  <CheckCircle2 className="h-5 w-5 text-[#52B788]" aria-hidden="true" />
+                  <span>{f.submitKycBtn}</span>
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      ) : (
+        <form onSubmit={handleReturningLogin} className="mt-5 space-y-5">
+          <PhoneOtpField
+            phone={loginPhone}
+            onPhoneChange={(v) => {
+              setLoginPhone(v);
+              setLoginOtpVerified(false);
+            }}
+            otpVerified={loginOtpVerified}
+            onOtpVerified={() => setLoginOtpVerified(true)}
+            large
+            onError={setError}
+          />
+
+          <button
+            type="submit"
+            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-lg font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] cursor-pointer"
+          >
+            <span>{f.loginBtn}</span>
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+
+          {/* Demo Quick Test */}
+          <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+              {t.common.demoHelperTitle}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginPhone("9876543210");
+                  setLoginOtpVerified(true);
+                  setError(null);
+                }}
+                className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
+              >
+                Verified: 9876543210 (Muthuvel)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginPhone("9876543211");
+                  setLoginOtpVerified(true);
+                  setError(null);
+                }}
+                className="rounded-xl bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A] cursor-pointer"
+              >
+                Pending (6–12 hr): 9876543211 (Lakshmi)
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+    </AuthShell>
+  );
+}

@@ -1,0 +1,547 @@
+{
+  "brand": {
+    "name": "सेवा बॉट",
+    "byline": "GreenTech Innovations द्वारा",
+    "tagline": "किसानों, ट्रांसपोर्टरों, बाजारों और सरकार को जोड़ने वाला स्मार्ट कृषि मंच"
+  },
+  "common": {
+    "selectLanguage": "भाषा",
+    "pwaReady": "मोबाइल-फर्स्ट PWA",
+    "onlinePaymentsOnly": "केवल ऑनलाइन भुगतान",
+    "multilingual": "हिन्दी · English · தமிழ்",
+    "backToHome": "सभी भूमिकाएँ",
+    "step1Notice": "चरण 2 प्रमाणीकरण सक्रिय — डैशबोर्ड सुविधाएँ अगले चरणों में",
+    "plannedAuth": "नियोजित लॉगिन और सत्यापन",
+    "plannedModules": "आगामी डैशबोर्ड मॉड्यूल",
+    "quickSwitch": "भूमिका पूर्वावलोकन बदलें",
+    "openDashboard": "डैशबोर्ड खोलें",
+    "logout": "लॉग आउट",
+    "verifiedBadge": "सत्यापित बैज",
+    "pendingBadge": "सत्यापन लंबित",
+    "rejectedBadge": "सत्यापन अस्वीकृत",
+    "demoHelperTitle": "डेमो त्वरित परीक्षण",
+    "demoOtpHint": "डेमो OTP कोड:",
+    "resetDemo": "डेमो डेटा रीसेट करें",
+    "simulateAdminApprove": "एडमिन स्वीकृति सिमुलेट करें (पूर्वावलोकन)",
+    "goToAdmin": "एडमिन टावर में देखें"
+  },
+  "authErrors": {
+    "invalid_phone": "मान्य 10-अंकीय मोबाइल नंबर दर्ज करें।",
+    "invalid_aadhaar": "मान्य 12-अंकीय आधार नंबर दर्ज करें।",
+    "invalid_otp": "गलत OTP। डेमो परीक्षण के लिए 123456 का उपयोग करें।",
+    "required_fields": "कृपया सभी आवश्यक विवरण भरें।",
+    "phone_already_registered": "यह नंबर पहले से पंजीकृत है। कृपया लॉगिन का उपयोग करें।",
+    "account_not_found": "इस नंबर से कोई खाता नहीं मिला। कृपया पहले नया पंजीकरण करें।",
+    "invalid_govt_domain": "केवल आधिकारिक .gov.in या .nic.in ईमेल की अनुमति है।",
+    "govt_email_not_allowlisted": "यह ईमेल सरकारी अनुमत सूची में नहीं है।",
+    "govt_email_duplicate": "यह सरकारी ईमेल पहले से अनुमत सूची में है।",
+    "pin_locked": "बहुत अधिक गलत PIN प्रयास। {minutes} मिनट के लिए लॉक।",
+    "invalid_pin": "गलत 4-अंकीय PIN। शेष प्रयास: {attempts}।",
+    "invalid_admin_credentials": "अमान्य सुपर-एडमिन ID/ईमेल, पासवर्ड या सुरक्षा PIN।",
+    "invalid_pickup_otp": "गलत 4-अंकीय किसान पिकअप OTP। कृपया किसान से जांचें।"
+  },
+  "auth": {
+    "sendOtp": "OTP प्राप्त करें",
+    "resendOtp": "OTP पुनः भेजें",
+    "verifyOtp": "OTP सत्यापित करें",
+    "otpLabel": "6-अंकीय OTP",
+    "otpSentBanner": "OTP भेजा गया! डेमो कोड: 123456",
+    "otpVerifiedBanner": "OTP सत्यापित",
+    "phoneLabel": "फ़ोन नंबर",
+    "phonePlaceholder": "10-अंकीय मोबाइल नंबर",
+    "signUpTab": "नया पंजीकरण",
+    "loginTab": "लॉगिन",
+    "continueBtn": "आगे बढ़ें",
+    "submitBtn": "सबमिट करें",
+    "backBtn": "वापस",
+    "farmer": {
+      "newFarmerBtn": "नया किसान",
+      "returningFarmerBtn": "पहले से पंजीकृत",
+      "step1Badge": "चरण 1 / 2 · फ़ोन और आधार",
+      "step2Badge": "चरण 2 / 2 · बैंक और पट्टा",
+      "fullNameLabel": "किसान का नाम",
+      "aadhaarLabel": "आधार नंबर (12 अंक)",
+      "panLabel": "PAN नंबर",
+      "bankAccLabel": "बैंक खाता संख्या",
+      "holderNameLabel": "खाताधारक का नाम",
+      "bankNameLabel": "बैंक का नाम",
+      "bankBranchLabel": "बैंक शाखा",
+      "cityLabel": "शहर / कस्बा",
+      "stateLabel": "राज्य",
+      "countryLabel": "देश",
+      "pattaLabel": "पट्टा विवरण (पट्टा और सर्वे नं.)",
+      "submitKycBtn": "सत्यापन के लिए भेजें",
+      "loginBtn": "किसान होम खोलें",
+      "pendingTitle": "सत्यापन प्रगति पर है (6–12 घंटे)",
+      "pendingDesc": "आपका आधार, बैंक और पट्टा विवरण जमा हो गया है। एडमिन द्वारा सत्यापित किसान बैज मिलने तक सुविधाएँ सुरक्षित रूप से लॉक रहेंगी।",
+      "lockedPill": "सत्यापन तक सुविधाएँ लॉक",
+      "verifiedWelcome": "स्वागत है",
+      "verifiedFarmerBadge": "सत्यापित किसान बैज",
+      "landSnapshot": "भूमि सारांश",
+      "acresUnit": "एकड़",
+      "centsUnit": "सेंट",
+      "inUseLabel": "वर्तमान उपयोग में"
+    },
+    "government": {
+      "noPublicSignup": "केवल अधिकृत सरकारी अधिकारी · सार्वजनिक पंजीकरण नहीं",
+      "emailLabel": "आधिकारिक ईमेल (.gov.in / .nic.in)",
+      "emailPlaceholder": "collector@tn.gov.in",
+      "checkEmailBtn": "आधिकारिक ईमेल जांचें",
+      "newDeviceNotice": "नया डिवाइस पाया गया। पहले ईमेल OTP सत्यापित करें।",
+      "trustedDeviceNotice": "विश्वसनीय डिवाइस। अपना 4-अंकीय सुरक्षा PIN दर्ज करें।",
+      "emailOtpLabel": "ईमेल OTP",
+      "pinLabel": "4-अंकीय सुरक्षा PIN",
+      "pinSubmitBtn": "एग्ज़ीक्यूटिव डैशबोर्ड खोलें",
+      "unlockDemoPin": "डेमो: PIN लॉक हटाएँ",
+      "unifiedBadge": "एकीकृत कार्यकारी UI · संपूर्ण राज्य डेटा"
+    },
+    "transporters": {
+      "fullNameLabel": "ड्राइवर / फ़्लीट का नाम",
+      "dlLabel": "ड्राइविंग लाइसेंस नंबर",
+      "rcLabel": "वाहन RC नंबर",
+      "vehicleTypeLabel": "वाहन का प्रकार",
+      "capacityLabel": "क्षमता (किग्रा)",
+      "insuranceLabel": "बीमा पॉलिसी नंबर",
+      "bankUpiLabel": "बैंक खाता या UPI ID",
+      "submitBtn": "वाहन पंजीकृत करें",
+      "loginBtn": "OTP से लॉगिन करें",
+      "pendingTitle": "वाहन सत्यापन लंबित है",
+      "pendingDesc": "एडमिन आपके लाइसेंस, RC और बीमा की जांच कर रहा है। सत्यापित ट्रांसपोर्टर बैज मिलने पर ट्रिप अनुरोध खुलेंगे।",
+      "verifiedBadge": "सत्यापित ट्रांसपोर्टर बैज"
+    },
+    "marketers": {
+      "businessNameLabel": "नाम / व्यवसाय का नाम",
+      "categoryLabel": "खरीदार श्रेणी",
+      "aadhaarPanLabel": "आधार या PAN नंबर",
+      "addressLabel": "डिलीवरी पता",
+      "gstLabel": "GST / ट्रेड लाइसेंस (वैकल्पिक)",
+      "submitBtn": "पंजीकरण पूरा करें",
+      "loginBtn": "OTP से लॉगिन करें",
+      "pendingTitle": "व्यवसाय सत्यापन लंबित है",
+      "pendingDesc": "आपका व्यवसाय प्रोफ़ाइल समीक्षाधीन है। सत्यापित विपणक बैज मिलने के बाद सीधे फसल ऑर्डर खुलेंगे।",
+      "verifiedBadge": "सत्यापित विपणक बैज",
+      "categories": {
+        "maligai_kadai": "मलिकई कडई (किराना)",
+        "supermarket": "सुपरमार्केट",
+        "hotel_restaurant": "होटल / रेस्टोरेंट",
+        "hostel": "हॉस्टल",
+        "contractor": "ठेकेदार",
+        "wholesale": "थोक विक्रेता",
+        "other": "अन्य"
+      }
+    },
+    "admin": {
+      "restrictedNotice": "प्रतिबंधित कंट्रोल टावर · केवल सुपर-एडमिन प्रवेश",
+      "identifierLabel": "सुपर-एडमिन ईमेल या ID",
+      "passwordLabel": "पासवर्ड",
+      "pinLabel": "सुरक्षा PIN",
+      "loginBtn": "कंट्रोल टावर में प्रवेश करें",
+      "controlBadge": "सुपर-एडमिन · सभी डैशबोर्ड नियंत्रण"
+    }
+  },
+  "adminDashboard": {
+    "viewAnyLabel": "कोई भी डैशबोर्ड देखें",
+    "controlTowerOption": "एडमिन कंट्रोल टावर",
+    "tabs": {
+      "verification": "सत्यापन अनुरोध",
+      "ratesPayments": "किमी दरें और भुगतान",
+      "safetyReports": "सुरक्षा, रिपोर्ट और निरीक्षक"
+    },
+    "filters": {
+      "farmers": "किसान (6–12 घंटे SLA)",
+      "transporters": "ट्रांसपोर्टर",
+      "marketers": "विपणक",
+      "govtEmails": "सरकारी ईमेल"
+    },
+    "actions": {
+      "verifyBadge": "सत्यापित करें और बैज दें",
+      "reject": "अस्वीकार करें",
+      "confirmReject": "अस्वीकृति की पुष्टि करें",
+      "cancel": "रद्द करें",
+      "reasonPlaceholder": "अस्वीकृति का संक्षिप्त कारण लिखें...",
+      "addGovtEmail": "आधिकारिक सरकारी ईमेल जोड़ें",
+      "remove": "हटाएँ",
+      "saveRate": "दर सहेजें",
+      "saved": "सहेजा गया",
+      "clearSos": "SOS स्वीकार / साफ़ करें",
+      "acknowledge": "अलर्ट स्वीकार करें",
+      "callUser": "उपयोगकर्ता को कॉल करें",
+      "emailUser": "ईमेल भेजें",
+      "markResolved": "हल हो गया",
+      "resolvedBadge": "हल किया गया",
+      "openRoute": "पूरा पृष्ठ खोलें"
+    },
+    "labels": {
+      "status": "स्थिति",
+      "aadhaar": "आधार",
+      "pan": "PAN",
+      "bank": "बैंक विवरण",
+      "location": "स्थान",
+      "patta": "पट्टा विवरण",
+      "license": "ड्राइविंग लाइसेंस",
+      "rc": "वाहन RC",
+      "vehicle": "वाहन और क्षमता",
+      "insurance": "बीमा",
+      "bankUpi": "बैंक / UPI",
+      "category": "खरीदार श्रेणी",
+      "address": "डिलीवरी पता",
+      "gst": "GST / ट्रेड लाइसेंस",
+      "optionalNone": "उपलब्ध नहीं",
+      "rejectionReason": "अस्वीकृति कारण",
+      "officialName": "अधिकारी का नाम",
+      "designation": "पद",
+      "district": "ज़िला",
+      "govtEmail": "सरकारी ईमेल (.gov.in / .nic.in)",
+      "govtPin": "4-अंकीय PIN",
+      "kmRatesTitle": "वाहन-वार किमी दर सेटिंग्स",
+      "kmRatesDesc": "किसान, विपणक और ट्रांसपोर्टर किराया अनुमान में उपयोग होता है।",
+      "baseFare": "बेस किराया (₹)",
+      "ratePerKm": "किमी दर (₹/किमी)",
+      "aiSubsTitle": "किसान पेड AI सदस्यताएँ",
+      "paymentsTitle": "ऑनलाइन भुगतान और पेआउट लॉग (UPI / कार्ड / नेटबैंकिंग)",
+      "sosTitle": "लाइव ट्रांसपोर्टर SOS सुरक्षा अलर्ट",
+      "noSos": "अभी कोई सक्रिय SOS अलर्ट नहीं है।",
+      "overproductionTitle": "फसल अधिक उत्पादन अलर्ट",
+      "reportsTitle": "उपयोगकर्ता रिपोर्ट और सहायता टिकट",
+      "inspectorTitle": "क्रॉस-डैशबोर्ड लाइव निरीक्षक",
+      "inspectorDesc": "किसान, सरकार, ट्रांसपोर्टर और विपणक डेटा की सीधी जांच करें।"
+    }
+  },
+  "farmerDashboard": {
+    "tabs": {
+      "home": "होम",
+      "aiHelp": "AI मदद",
+      "transport": "वाहन",
+      "settings": "सेटिंग"
+    },
+    "home": {
+      "editLand": "भूमि बदलें",
+      "saveLand": "सहेजें",
+      "cancel": "रद्द",
+      "districtLabel": "ज़िला",
+      "totalAcresLabel": "कुल एकड़",
+      "centsLabel": "सेंट (0–99)",
+      "landInUseLabel": "उपयोग में (एकड़)",
+      "cropsLabel": "मुख्य फसलें (कॉमा से लिखें)",
+      "marketTitle": "आज का मंडी भाव",
+      "marketMatched": "आपकी भूमि और फसल के अनुसार",
+      "perKg": "/ किग्रा",
+      "sellTitle": "फसल बेचें",
+      "cropNameLabel": "फसल / सब्ज़ी",
+      "cropPlaceholder": "जैसे पोन्नी धान, केला, टमाटर",
+      "qtyLabel": "मात्रा (किग्रा)",
+      "priceLabel": "अपेक्षित मूल्य (₹ / किग्रा)",
+      "transportAvailableLabel": "क्या वाहन उपलब्ध है?",
+      "yes": "हाँ",
+      "no": "नहीं",
+      "postCropBtn": "बाजार में डालें",
+      "cropPostedToast": "खरीदारों के लिए आपकी फसल जुड़ गई!",
+      "myListingsTitle": "आपकी सक्रिय फसल सूची",
+      "requestsTitle": "खरीदार वाहन अनुरोध",
+      "noRequests": "अभी कोई वाहन अनुरोध नहीं है।",
+      "buyerLabel": "खरीदार",
+      "currentPrice": "वर्तमान",
+      "newPriceLabel": "वाहन सहित नया भाव (₹/किग्रा)",
+      "acceptUpdateBtn": "स्वीकारें और भुगतान खोलें",
+      "unlockedToast": "मूल्य अपडेट हो गया! अब खरीदार भुगतान कर सकता है।"
+    },
+    "ai": {
+      "freeBadge": "मुफ़्त",
+      "paidBadge": "पेड",
+      "cropTopic": "फसल सलाह",
+      "marketTopic": "बाजार और मौसम",
+      "profitTopic": "मुनाफ़ा बढ़ाएँ",
+      "listenBtn": "सुनें",
+      "stopListenBtn": "रोकें",
+      "voiceBtn": "बोलें",
+      "listeningBtn": "सुन रहा है...",
+      "voiceUnsupported": "इस ब्राउज़र में माइक उपलब्ध नहीं है; नीचे टाइप करें।",
+      "inputPlaceholder": "अगला सवाल पूछें...",
+      "sendBtn": "पूछें",
+      "upgradeTitle": "पेड AI सलाह अनलॉक करें",
+      "upgradeDesc": "ऑनलाइन भुगतान (UPI / कार्ड / नेटबैंकिंग) से तुरंत शुरू करें।",
+      "unlockPlanBtn": "₹{price} देकर अनलॉक करें",
+      "activePlanTag": "प्लान सक्रिय"
+    },
+    "transport": {
+      "title": "खेत वाहन बुक करें",
+      "pickupLabel": "पिकअप (खेत)",
+      "dropLabel": "ड्रॉप (मंडी / बाजार)",
+      "vehicleLabel": "वाहन प्रकार",
+      "cropLabel": "फसल का नाम",
+      "weightLabel": "वजन (किग्रा)",
+      "distanceLabel": "दूरी (किमी)",
+      "estimateLabel": "अनुमानित किराया",
+      "paymentLabel": "ऑनलाइन भुगतान माध्यम",
+      "bookBtn": "भुगतान करें और बुक करें",
+      "activeTripsTitle": "लाइव ट्रिप और पिकअप OTP",
+      "noTrips": "अभी कोई सक्रिय ट्रिप नहीं है।",
+      "pickupOtpLabel": "किसान पिकअप OTP",
+      "bookedToast": "वाहन बुक हो गया! ड्राइवर को 4-अंकीय OTP दें।"
+    },
+    "settings": {
+      "languageTitle": "ऐप भाषा",
+      "notificationsTitle": "सूचनाएँ और अलर्ट",
+      "notificationsDesc": "मंडी भाव, खरीदार अनुरोध और वाहन अपडेट पाएं।",
+      "enabled": "चालू",
+      "disabled": "बंद",
+      "subscriptionsTitle": "AI सदस्यता स्थिति",
+      "noSubscriptions": "मुफ़्त प्लान सक्रिय है (फसल सलाह)।",
+      "reportTitle": "समस्या रिपोर्ट करें",
+      "issueTitleLabel": "समस्या का शीर्षक",
+      "issueDescLabel": "विवरण",
+      "submitReportBtn": "एडमिन को भेजें",
+      "reportSentToast": "रिपोर्ट एडमिन कंट्रोल टावर को भेजी गई!"
+    }
+  },
+  "transporterDashboard": {
+    "onlineLabel": "ऑनलाइन · ट्रिप स्वीकार कर रहे हैं",
+    "offlineLabel": "ऑफ़लाइन · शिफ्ट बंद",
+    "goOnlinePrompt": "लाइव ट्रिप अनुरोध स्वीकार करने के लिए ऊपर ऑनलाइन स्विच करें।",
+    "tabs": {
+      "requests": "लाइव अनुरोध",
+      "activeTrip": "सक्रिय ट्रिप",
+      "earnings": "कमाई और इतिहास"
+    },
+    "requests": {
+      "empty": "अभी कोई नया ट्रिप अनुरोध नहीं है।",
+      "pickupLabel": "पिकअप",
+      "dropLabel": "ड्रॉप",
+      "kmFareLabel": "एडमिन किमी किराया",
+      "acceptBtn": "ट्रिप स्वीकारें",
+      "declineBtn": "अस्वीकारें"
+    },
+    "active": {
+      "empty": "अभी कोई सक्रिय ट्रिप नहीं है। लाइव अनुरोध से ट्रिप स्वीकारें।",
+      "steps": {
+        "arriving": "आगमन",
+        "otp": "किसान पिकअप OTP",
+        "inTransit": "रास्ते में",
+        "delivered": "डिलीवर"
+      },
+      "enterOtpLabel": "4-अंकीय किसान पिकअप OTP दर्ज करें",
+      "otpDemoHint": "इस ट्रिप का डेमो पिकअप OTP:",
+      "verifyOtpBtn": "OTP जांचें और यात्रा शुरू करें",
+      "markDeliveredBtn": "डिलीवर चिह्नित करें",
+      "sosBtn": "SOS सुरक्षा अलर्ट",
+      "sosActiveBanner": "SOS अलर्ट सक्रिय — एडमिन कंट्रोल टावर को सूचित किया गया!"
+    },
+    "earnings": {
+      "totalTrips": "पूर्ण ट्रिप",
+      "totalKm": "कुल किमी",
+      "totalWallet": "ऑनलाइन वॉलेट",
+      "walletNote": "केवल ऑनलाइन भुगतान (UPI / बैंक सेटलमेंट)",
+      "historyTitle": "पूर्ण ट्रिप इतिहास",
+      "empty": "अभी तक कोई पूर्ण ट्रिप नहीं है।"
+    }
+  },
+  "marketerDashboard": {
+    "tabs": {
+      "marketplace": "फसल बाजार",
+      "orders": "मेरे ऑर्डर और ट्रैकिंग"
+    },
+    "filters": {
+      "searchPlaceholder": "फसल या सब्ज़ी खोजें...",
+      "allDistricts": "सभी ज़िले",
+      "maxPriceLabel": "अधिकतम मूल्य (₹/किग्रा)"
+    },
+    "marketplace": {
+      "verifiedFarmer": "सत्यापित किसान",
+      "availableQty": "उपलब्ध",
+      "transportYes": "परिवहन उपलब्ध",
+      "transportNo": "परिवहन आवश्यक",
+      "orderBtn": "ऑर्डर करें",
+      "empty": "आपके फ़िल्टर से मेल खाती कोई फसल नहीं मिली।"
+    },
+    "orderFlow": {
+      "title": "3-चरणीय फसल ऑर्डर",
+      "step1": "1. मात्रा",
+      "step2": "2. परिवहन",
+      "step3": "3. पुष्टि और भुगतान",
+      "qtyLabel": "ऑर्डर मात्रा (किग्रा)",
+      "cropSubtotal": "फसल मूल्य",
+      "nextBtn": "परिवहन चुनने आगे बढ़ें",
+      "farmerTransportReady": "किसान परिवहन दे रहा है! आप सीधे ऑनलाइन भुगतान पर जा सकते हैं।",
+      "skipToPayBtn": "चरण 3: भुगतान पर जाएं",
+      "chooseOptionLabel": "परिवहन विकल्प चुनें",
+      "bookSevaBotTitle": "सेवा बॉट ट्रांसपोर्टर बुक करें",
+      "bookSevaBotDesc": "एडमिन किमी किराया और लाइव पिकअप OTP ट्रैकिंग।",
+      "requestFarmerTitle": "किसान को परिवहन अनुरोध भेजें",
+      "requestFarmerDesc": "किसान द्वारा स्वीकृति और नया मूल्य अपडेट करने तक ऑर्डर लंबित और भुगतान लॉक रहेगा।",
+      "vehicleLabel": "वाहन प्रकार",
+      "distanceLabel": "अनुमानित दूरी (किमी)",
+      "deliveryLabel": "डिलीवरी पता",
+      "transportFare": "परिवहन किराया",
+      "sendFarmerReqBtn": "किसान को अनुरोध भेजें",
+      "proceedPayBtn": "चरण 3: भुगतान पर जाएं",
+      "lockedTitle": "चरण 3 भुगतान लॉक है (किसान मूल्य लंबित)",
+      "lockedDesc": "किसान द्वारा परिवहन स्वीकारने और मूल्य अपडेट करने की प्रतीक्षा है।",
+      "paymentMethodLabel": "केवल ऑनलाइन भुगतान (Razorpay)",
+      "grandTotalLabel": "कुल देय राशि",
+      "confirmPayBtn": "ऑर्डर पुष्टि और ऑनलाइन भुगतान",
+      "paidToast": "भुगतान सफल! लाइव ऑर्डर ट्रैकिंग सक्रिय है।",
+      "closeBtn": "बंद करें"
+    },
+    "orders": {
+      "empty": "अभी कोई ऑर्डर नहीं है।",
+      "resumePayBtn": "भुगतान पूरा करें",
+      "status": {
+        "pending_farmer_price": "किसान मूल्य लंबित (भुगतान लॉक)",
+        "ready_for_payment": "भुगतान के लिए तैयार",
+        "paid": "भुगतान हो गया · पैकिंग",
+        "in_transit": "रास्ते में",
+        "delivered": "डिलीवर हो गया"
+      },
+      "tracking": {
+        "placed": "ऑर्डर हुआ",
+        "packed": "पैक हुआ",
+        "inTransit": "रास्ते में",
+        "delivered": "डिलीवर"
+      }
+    }
+  },
+  "govtDashboard": {
+    "unifiedNotice": "एकीकृत कार्यकारी दृश्य · FPO, कलेक्टर, IAS/IPS और मुख्यमंत्री के लिए समान लाइव डेटा",
+    "districtFilterLabel": "ज़िले के अनुसार फ़िल्टर करें",
+    "allDistricts": "सभी ज़िले",
+    "kpis": {
+      "farmersTitle": "कुल पंजीकृत किसान",
+      "verifiedShort": "सत्यापित",
+      "pendingShort": "लंबित",
+      "landTitle": "कुल बनाम सक्रिय भूमि",
+      "inUseShort": "उपयोग में",
+      "leastCultivatedTitle": "कम खेती वाली भूमि %",
+      "leastCultivatedSub": "अल्प-उपयोगित कृषि क्षेत्र",
+      "overproductionTitle": "अधिक उत्पादन अलर्ट",
+      "activeAlertsShort": "सक्रिय रेड अलर्ट"
+    },
+    "sections": {
+      "districtAnalyticsTitle": "ज़िलेवार किसान और सक्रिय खेती",
+      "farmersCount": "किसान",
+      "activeLandPct": "सक्रिय भूमि",
+      "demandVsAlertsTitle": "उच्च मांग फसलें बनाम अधिक उत्पादन अलर्ट",
+      "highDemandTitle": "उच्च मांग वाली फसलें और सब्ज़ियाँ",
+      "orderedVolume": "खरीदार ऑर्डर",
+      "marketTrend": "मंडी रुझान",
+      "overproductionAlertsTitle": "अधिक उत्पादन रेड अलर्ट",
+      "noAlerts": "इस फ़िल्टर के लिए कोई अधिक उत्पादन अलर्ट नहीं है।",
+      "surplusTag": "अधिशेष",
+      "acknowledgedTag": "एडमिन द्वारा स्वीकृत",
+      "leastCultivatedReportTitle": "न्यूनतम खेती वाली भूमि रिपोर्ट",
+      "leastCultivatedReportDesc": "सिंचाई और सब्सिडी योजनाओं को प्राथमिकता देने के लिए न्यूनतम सक्रिय खेती % के अनुसार।",
+      "farmerCol": "किसान और ज़िला",
+      "totalLandCol": "कुल भूमि",
+      "activeLandCol": "उपयोग में",
+      "idleLandCol": "खाली भूमि",
+      "utilizationCol": "खेती %",
+      "cropsCol": "मुख्य फसलें",
+      "priorityLow": "प्राथमिकता हस्तक्षेप",
+      "reportIssueTitle": "कंट्रोल टावर को समस्या रिपोर्ट करें",
+      "issueTitleLabel": "समस्या का शीर्षक",
+      "issueDescLabel": "एडमिन के लिए विवरण",
+      "submitReportBtn": "आधिकारिक रिपोर्ट भेजें",
+      "reportSentToast": "आधिकारिक रिपोर्ट एडमिन कंट्रोल टावर को भेजी गई!"
+    }
+  },
+  "landing": {
+    "heroEyebrow": "GreenTech Innovations · स्मार्ट कृषि पारिस्थितिकी तंत्र",
+    "heroTitle": "खेत से बाजार तक एक सरल और भरोसेमंद मंच",
+    "heroSubtitle": "सेवा बॉट में प्रवेश करने के लिए नीचे अपनी भूमिका चुनें। बड़े आइकन के साथ आसान किसान उपयोग, लाइव परिवहन ट्रैकिंग, सत्यापित खरीद और एकीकृत सरकारी विश्लेषण के लिए निर्मित।",
+    "chooseRoleTitle": "अपनी भूमिका चुनें",
+    "chooseRoleSubtitle": "लॉगिन करने या समर्पित डैशबोर्ड देखने के लिए कार्ड पर टैप करें",
+    "footerNote": "GreenTech Innovations का सेवा बॉट · तमिल, अंग्रेज़ी और हिन्दी समुदायों के लिए निर्मित"
+  },
+  "roles": {
+    "farmer": {
+      "title": "किसान",
+      "badge": "आवाज़-आधारित और सरल",
+      "shortTag": "उगाएँ और बेचें",
+      "description": "भूमि विवरण, दैनिक मंडी भाव, फसल बिक्री, AI सलाह और खेत से परिवहन बुकिंग।",
+      "authSummary": "नया पंजीकरण: 2-चरणीय फ़ोन + आधार OTP और बैंक/पट्टा KYC (6–12 घंटे)। पुराने उपयोगकर्ता: फ़ोन + OTP।",
+      "highlights": [
+        "होम, AI सहायता, परिवहन और सेटिंग्स",
+        "वॉइस माइक और ऑडियो सुनने की सुविधा",
+        "सत्यापित किसान बैज"
+      ],
+      "modules": [
+        "संपादन योग्य सक्रिय भूमि और दैनिक बाजार मूल्य के साथ प्रोफ़ाइल कार्ड",
+        "परिवहन उपलब्ध (हाँ/नहीं) टॉगल के साथ फसल बिक्री कार्ड",
+        "खरीदार परिवहन अनुरोध स्वीकृति और मूल्य अद्यतन",
+        "AI सहायता: मुफ़्त फसल सलाह, पेड बाजार/मौसम और लाभ चैट",
+        "किमी किराए के अनुमान के साथ आसान पिकअप और ड्रॉप बुकिंग"
+      ]
+    },
+    "government": {
+      "title": "सरकार",
+      "badge": "एकीकृत कार्यकारी UI",
+      "shortTag": "निगरानी और योजना",
+      "description": "ज़िलेवार फसल आंकड़े, बुवाई भूमि विश्लेषण और अधिक उत्पादन के रेड अलर्ट।",
+      "authSummary": "आधिकारिक .gov.in / .nic.in ईमेल + OTP + 4-अंकीय सुरक्षा PIN।",
+      "highlights": [
+        "FPO, कलेक्टर, IAS/IPS और मुख्यमंत्री दृश्य",
+        "ज़िलेवार फसल विश्लेषण",
+        "अधिक उत्पादन रेड अलर्ट"
+      ],
+      "modules": [
+        "कुल पंजीकृत किसान और सक्रिय कृषि भूमि का सारांश",
+        "ज़िलेवार फ़िल्टर, उच्च मांग बनाम अधिक उत्पादन अलर्ट",
+        "न्यूनतम खेती वाली भूमि की नीतिगत रिपोर्ट",
+        "सभी अधिकारियों के लिए एक समान लाइव डेटासेट"
+      ]
+    },
+    "transporters": {
+      "title": "ट्रांसपोर्टर",
+      "badge": "लाइव लॉजिस्टिक्स UI",
+      "shortTag": "फसल परिवहन",
+      "description": "ऑनलाइन होकर ट्रिप अनुरोध स्वीकार करें, पिकअप OTP जांचें और किमी-आधारित कमाई देखें।",
+      "authSummary": "फ़ोन + OTP, ड्राइविंग लाइसेंस, वाहन RC, बीमा और बैंक/UPI -> एडमिन सत्यापित बैज।",
+      "highlights": [
+        "ऑनलाइन / ऑफ़लाइन टॉगल",
+        "4-अंकीय किसान पिकअप OTP",
+        "लाइव SOS सुरक्षा बटन"
+      ],
+      "modules": [
+        "पिकअप, ड्रॉप, फसल वजन और किमी किराए के साथ लाइव ट्रिप अनुरोध",
+        "सक्रिय ट्रिप चरण: आगमन -> OTP -> रास्ते में -> डिलीवरी",
+        "कंट्रोल टावर के लिए एक-टैप लाइव SOS सुरक्षा अलर्ट",
+        "ऑनलाइन भुगतान वॉलेट और किमी कमाई का इतिहास"
+      ]
+    },
+    "marketers": {
+      "title": "विपणक",
+      "badge": "3-चरणीय खरीद",
+      "shortTag": "सीधी खरीद",
+      "description": "सत्यापित किसानों से फसल खरीदें, परिवहन चुनें और सुरक्षित ऑनलाइन भुगतान करें।",
+      "authSummary": "व्यवसाय पंजीकरण (किराना, होटल, सुपरमार्केट, थोक) + OTP + आधार/PAN -> सत्यापित बैज।",
+      "highlights": [
+        "सत्यापित किसान फसल सूची",
+        "लचीला परिवहन विकल्प",
+        "ऑनलाइन भुगतान और लाइव ट्रैकिंग"
+      ],
+      "modules": [
+        "चरण 1: सत्यापित फसल, मात्रा, ज़िला और किसान मूल्य चुनें",
+        "चरण 2: सेवा बॉट वाहन बुक करें या किसान से परिवहन अनुरोध करें",
+        "चरण 3: ऑर्डर पुष्टि और ऑनलाइन भुगतान (UPI / कार्ड / नेटबैंकिंग)",
+        "खेत से डिलीवरी तक लाइव ऑर्डर ट्रैकिंग"
+      ]
+    },
+    "admin": {
+      "title": "एडमिन",
+      "badge": "कंट्रोल टावर",
+      "shortTag": "सत्यापन और नियंत्रण",
+      "description": "KYC सत्यापन, वाहन किमी दरें तय करना, SOS/रिपोर्ट समाधान और सभी डैशबोर्ड की निगरानी।",
+      "authSummary": "सुपर-एडमिन ईमेल/ID + पासवर्ड + सुरक्षा PIN।",
+      "highlights": [
+        "6–12 घंटे किसान और KYC स्वीकृति",
+        "किमी दर और भुगतान नियंत्रण",
+        "सभी डैशबोर्ड का पूर्ण एक्सेस"
+      ],
+      "modules": [
+        "सत्यापन कतार: किसान, ट्रांसपोर्टर, विपणक और सरकारी ईमेल",
+        "वाहन-वार किमी दर सेटिंग्स, AI प्लान और ऑनलाइन भुगतान लॉग",
+        "1-क्लिक कॉल और ईमेल के साथ लाइव SOS व उपयोगकर्ता रिपोर्ट",
+        "अन्य सभी 4 डैशबोर्ड पर पूर्ण रीड/ओवरराइड नियंत्रण"
+      ]
+    }
+  }
+}

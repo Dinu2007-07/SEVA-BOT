@@ -1,0 +1,29 @@
+import type { Metadata, Viewport } from "next";
+import { I18nProvider } from "@/lib/i18n";
+import { StoreProvider } from "@/lib/store";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Seva Bot — GreenTech Innovations",
+  description:
+    "Mobile-first PWA connecting Farmers, Government, Transporters, Marketers, and Admin across Tamil, English, and Hindi.",
+  applicationName: "Seva Bot",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1B4332",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className="h-full antialiased">
+      <body className="min-h-full flex flex-col">
+        <I18nProvider>
+          <StoreProvider>{children}</StoreProvider>
+        </I18nProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,1298 @@
+"use client";
+
+import React, { createContext, useContext, useSyncExternalStore } from "react";
+import { DEMO_OTP, SEED_STATE } from "@/lib/seedData";
+import type {
+  AdminAccount,
+  BuyerCategory,
+  CropListing,
+  FarmerAccount,
+  FarmerAiSubscription,
+  FarmerLand,
+  GovtOfficial,
+  MarketerAccount,
+  MarketerOrder,
+  OnlinePaymentLog,
+  SevaBotState,
+  TransporterAccount,
+  TransportTrip,
+  UserReport,
+  VerificationStatus,
+} from "@/lib/types";
+
+const STORAGE_KEY = "sevabot_store_v3";
+const DEVICE_KEY = "sevabot_device_id";
+const STORE_EVENT = "sevabot-store-change";
+
+let cachedRaw: string | null = null;
+let cachedState: SevaBotState = SEED_STATE;
+
+function getDeviceId(): string {
+  if (typeof window === "undefined") return "ssr-device";
+  try {
+    let id = window.localStorage.getItem(DEVICE_KEY);
+    if (!id) {
+      id = `dev-${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(DEVICE_KEY, id);
+    }
+    return id;
+  } catch {
+    return "browser-device";
+  }
+}
+
+function readSnapshot(): SevaBotState {
+  if (typeof window === "undefined") return SEED_STATE;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return SEED_STATE;
+    }
+    if (raw === cachedRaw) {
+      return cachedState;
+    }
+    const parsed = JSON.parse(raw) as Partial<SevaBotState>;
+    cachedRaw = raw;
+    cachedState = {
+      ...SEED_STATE,
+      ...parsed,
+      sessions: {
+        ...SEED_STATE.sessions,
+        ...(parsed.sessions ?? {}),
+      },
+    };
+    return cachedState;
+  } catch {
+    return SEED_STATE;
+  }
+}
+
+function writeState(next: SevaBotState) {
+  const serialized = JSON.stringify(next);
+  cachedRaw = serialized;
+  cachedState = next;
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, serialized);
+      window.dispatchEvent(new Event(STORE_EVENT));
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }
+}
+
+function subscribeStore(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener(STORE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(STORE_EVENT, callback);
+  };
+}
+
+function getServerSnapshot(): SevaBotState {
+  return SEED_STATE;
+}
+
+export interface FarmerSignUpInput {
+  fullName: string;
+  phone: string;
+  aadhaarNumber: string;
+  panNumber: string;
+  bankAccountNumber: string;
+  accountHolderName: string;
+  bankName: string;
+  bankBranch: string;
+  city: string;
+  state: string;
+  country: string;
+  pattaDetails: string;
+}
+
+export interface TransporterSignUpInput {
+  fullName: string;
+  phone: string;
+  drivingLicense: string;
+  vehicleRc: string;
+  vehicleType: string;
+  vehicleCapacityKg: number;
+  insuranceNumber: string;
+  bankOrUpi: string;
+}
+
+export interface MarketerSignUpInput {
+  businessName: string;
+  buyerCategory: BuyerCategory;
+  phone: string;
+  aadhaarOrPan: string;
+  deliveryAddress: string;
+  gstOrTradeLicense?: string;
+}
+
+export interface AddGovtOfficialInput {
+  email: string;
+  officialName: string;
+  designation: string;
+  district: string;
+  securityPin: string;
+}
+
+export type AuthResult<T = unknown> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      errorCode: string;
+      meta?: { minutesLeft?: number; attemptsLeft?: number };
+    };
+
+interface StoreContextValue {
+  state: SevaBotState;
+  activeFarmer: FarmerAccount | null;
+  activeGovt: GovtOfficial | null;
+  activeTransporter: TransporterAccount | null;
+  activeMarketer: MarketerAccount | null;
+  activeAdmin: AdminAccount | null;
+  isCurrentGovtDeviceTrusted: (email: string) => boolean;
+  verifyOtpCode: (otp: string) => boolean;
+  registerFarmer: (input: FarmerSignUpInput) => AuthResult<FarmerAccount>;
+  loginFarmerByPhone: (phone: string) => AuthResult<FarmerAccount>;
+  checkGovtEmail: (
+    email: string
+  ) => AuthResult<{ official: GovtOfficial; needsEmailOtp: boolean }>;
+  trustGovtDevice: (email: string) => void;
+  verifyGovtPin: (email: string, pin: string) => AuthResult<GovtOfficial>;
+  unlockGovtDemoLock: (email: string) => void;
+  addGovtOfficial: (input: AddGovtOfficialInput) => AuthResult<GovtOfficial>;
+  removeGovtOfficial: (id: string) => void;
+  registerTransporter: (
+    input: TransporterSignUpInput
+  ) => AuthResult<TransporterAccount>;
+  loginTransporterByPhone: (phone: string) => AuthResult<TransporterAccount>;
+  registerMarketer: (input: MarketerSignUpInput) => AuthResult<MarketerAccount>;
+  loginMarketerByPhone: (phone: string) => AuthResult<MarketerAccount>;
+  loginAdmin: (
+    identifier: string,
+    password: string,
+    pin: string
+  ) => AuthResult<AdminAccount>;
+  setVerificationStatus: (
+    role: "farmer" | "transporter" | "marketer",
+    id: string,
+    status: VerificationStatus,
+    rejectionReason?: string
+  ) => void;
+  updateKmRate: (id: string, baseFare: number, ratePerKm: number) => void;
+  resolveUserReport: (id: string) => void;
+  resolveTripSos: (tripId: string) => void;
+  acknowledgeOverproduction: (alertId: string) => void;
+  updateFarmerLand: (
+    farmerId: string,
+    input: {
+      totalAcres: number;
+      cents: number;
+      landInUse: number;
+      district: string;
+      primaryCrops: string[];
+    }
+  ) => void;
+  toggleFarmerNotifications: (farmerId: string) => void;
+  addCropListing: (input: {
+    farmerId: string;
+    cropName: string;
+    availableQuantityKg: number;
+    expectedPricePerKg: number;
+    district: string;
+    transportAvailable: boolean;
+  }) => CropListing;
+  acceptMarketerTransportRequest: (
+    orderId: string,
+    updatedPricePerKg: number
+  ) => void;
+  subscribeFarmerAiPlan: (
+    farmerId: string,
+    planName: string,
+    amountInr: number,
+    paymentMethod: "UPI" | "Card" | "NetBanking"
+  ) => void;
+  bookFarmerTransport: (input: {
+    farmerId: string;
+    pickupLocation: string;
+    dropLocation: string;
+    cropName: string;
+    weightKg: number;
+    vehicleType: string;
+    kmDistance: number;
+    fare: number;
+    paymentMethod: "UPI" | "Card" | "NetBanking";
+  }) => TransportTrip;
+  submitUserReport: (input: {
+    reporterRole: "farmer" | "transporter" | "marketer" | "government";
+    reporterName: string;
+    reporterPhone: string;
+    reporterEmail?: string;
+    title: string;
+    description: string;
+  }) => UserReport;
+  toggleTransporterOnline: (transporterId: string) => void;
+  acceptTripRequest: (tripId: string, transporterId: string, fareOverride?: number) => void;
+  declineTripRequest: (tripId: string, transporterId: string) => void;
+  advanceTripWithOtp: (tripId: string, enteredOtp: string) => AuthResult<TransportTrip>;
+  markTripDelivered: (tripId: string) => void;
+  triggerTripSos: (tripId: string) => void;
+  createMarketerOrder: (input: {
+    marketerId: string;
+    listingId: string;
+    quantityKg: number;
+    transportMode: "farmer_provided" | "sevabot_transporter" | "farmer_requested";
+    vehicleType?: string;
+    kmDistance?: number;
+    transportFare?: number;
+    deliveryAddress?: string;
+  }) => AuthResult<MarketerOrder>;
+  payMarketerOrder: (
+    orderId: string,
+    paymentMethod: "UPI" | "Card" | "NetBanking"
+  ) => AuthResult<MarketerOrder>;
+  logoutRole: (
+    role: "farmer" | "government" | "transporters" | "marketers" | "admin"
+  ) => void;
+  resetDemoData: () => void;
+}
+
+const StoreContext = createContext<StoreContextValue | null>(null);
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const state = useSyncExternalStore(
+    subscribeStore,
+    readSnapshot,
+    getServerSnapshot
+  );
+
+  const normalizePhone = (phone: string) => phone.replace(/\D/g, "").slice(-10);
+
+  const verifyOtpCode = (otp: string) => otp.trim() === DEMO_OTP;
+
+  const isCurrentGovtDeviceTrusted = (email: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const official = state.govtAllowlist.find(
+      (g) => g.email.toLowerCase() === cleanEmail
+    );
+    if (!official) return false;
+    const deviceId = getDeviceId();
+    return official.trustedDeviceIds.includes(deviceId);
+  };
+
+  const registerFarmer = (
+    input: FarmerSignUpInput
+  ): AuthResult<FarmerAccount> => {
+    const cleanPhone = normalizePhone(input.phone);
+    if (cleanPhone.length !== 10) {
+      return { ok: false, errorCode: "invalid_phone" };
+    }
+    const duplicate = state.farmers.find(
+      (f) => normalizePhone(f.phone) === cleanPhone
+    );
+    if (duplicate) {
+      return { ok: false, errorCode: "phone_already_registered" };
+    }
+
+    const newFarmer: FarmerAccount = {
+      id: `farmer-${Date.now()}`,
+      fullName: input.fullName.trim() || input.accountHolderName.trim(),
+      phone: cleanPhone,
+      aadhaarNumber: input.aadhaarNumber.replace(/\D/g, ""),
+      panNumber: input.panNumber.trim().toUpperCase(),
+      bankAccountNumber: input.bankAccountNumber.trim(),
+      accountHolderName: input.accountHolderName.trim(),
+      bankName: input.bankName.trim(),
+      bankBranch: input.bankBranch.trim(),
+      city: input.city.trim(),
+      state: input.state.trim(),
+      country: input.country.trim() || "India",
+      pattaDetails: input.pattaDetails.trim(),
+      verificationStatus: "pending",
+      verifiedBadge: false,
+      submittedAt: new Date().toISOString(),
+    };
+
+    writeState({
+      ...state,
+      farmers: [newFarmer, ...state.farmers],
+      sessions: {
+        ...state.sessions,
+        farmerId: newFarmer.id,
+      },
+    });
+    return { ok: true, data: newFarmer };
+  };
+
+  const loginFarmerByPhone = (phone: string): AuthResult<FarmerAccount> => {
+    const cleanPhone = normalizePhone(phone);
+    const existing = state.farmers.find(
+      (f) => normalizePhone(f.phone) === cleanPhone
+    );
+    if (!existing) {
+      return { ok: false, errorCode: "account_not_found" };
+    }
+    writeState({
+      ...state,
+      sessions: {
+        ...state.sessions,
+        farmerId: existing.id,
+      },
+    });
+    return { ok: true, data: existing };
+  };
+
+  const checkGovtEmail = (
+    email: string
+  ): AuthResult<{ official: GovtOfficial; needsEmailOtp: boolean }> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/\.(gov|nic)\.in$/i.test(cleanEmail)) {
+      return { ok: false, errorCode: "invalid_govt_domain" };
+    }
+    const official = state.govtAllowlist.find(
+      (g) => g.email.toLowerCase() === cleanEmail
+    );
+    if (!official) {
+      return { ok: false, errorCode: "govt_email_not_allowlisted" };
+    }
+    const deviceId = getDeviceId();
+    const needsEmailOtp = !official.trustedDeviceIds.includes(deviceId);
+    return { ok: true, data: { official, needsEmailOtp } };
+  };
+
+  const trustGovtDevice = (email: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const deviceId = getDeviceId();
+    const updated = state.govtAllowlist.map((g) => {
+      if (g.email.toLowerCase() !== cleanEmail) return g;
+      if (g.trustedDeviceIds.includes(deviceId)) return g;
+      return {
+        ...g,
+        trustedDeviceIds: [...g.trustedDeviceIds, deviceId],
+      };
+    });
+    writeState({ ...state, govtAllowlist: updated });
+  };
+
+  const verifyGovtPin = (
+    email: string,
+    pin: string
+  ): AuthResult<GovtOfficial> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const official = state.govtAllowlist.find(
+      (g) => g.email.toLowerCase() === cleanEmail
+    );
+    if (!official) {
+      return { ok: false, errorCode: "govt_email_not_allowlisted" };
+    }
+
+    const nowMs = Date.now();
+    if (official.lockedUntil) {
+      const lockedUntilMs = Date.parse(official.lockedUntil);
+      if (lockedUntilMs > nowMs) {
+        const minutesLeft = Math.max(
+          1,
+          Math.ceil((lockedUntilMs - nowMs) / 60000)
+        );
+        return {
+          ok: false,
+          errorCode: "pin_locked",
+          meta: { minutesLeft },
+        };
+      }
+    }
+
+    if (pin.trim() !== official.securityPin) {
+      const nextAttempts = official.failedAttempts + 1;
+      const shouldLock = nextAttempts >= 3;
+      const lockedUntil = shouldLock
+        ? new Date(nowMs + 5 * 60 * 1000).toISOString()
+        : null;
+
+      writeState({
+        ...state,
+        govtAllowlist: state.govtAllowlist.map((g) =>
+          g.id === official.id
+            ? {
+                ...g,
+                failedAttempts: shouldLock ? 0 : nextAttempts,
+                lockedUntil,
+              }
+            : g
+        ),
+      });
+
+      if (shouldLock) {
+        return {
+          ok: false,
+          errorCode: "pin_locked",
+          meta: { minutesLeft: 5 },
+        };
+      }
+      return {
+        ok: false,
+        errorCode: "invalid_pin",
+        meta: { attemptsLeft: 3 - nextAttempts },
+      };
+    }
+
+    const updatedOfficial: GovtOfficial = {
+      ...official,
+      failedAttempts: 0,
+      lockedUntil: null,
+    };
+
+    writeState({
+      ...state,
+      govtAllowlist: state.govtAllowlist.map((g) =>
+        g.id === official.id ? updatedOfficial : g
+      ),
+      sessions: {
+        ...state.sessions,
+        govtEmail: official.email,
+      },
+    });
+    return { ok: true, data: updatedOfficial };
+  };
+
+  const unlockGovtDemoLock = (email: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    writeState({
+      ...state,
+      govtAllowlist: state.govtAllowlist.map((g) =>
+        g.email.toLowerCase() === cleanEmail
+          ? { ...g, failedAttempts: 0, lockedUntil: null }
+          : g
+      ),
+    });
+  };
+
+  const addGovtOfficial = (
+    input: AddGovtOfficialInput
+  ): AuthResult<GovtOfficial> => {
+    const cleanEmail = input.email.trim().toLowerCase();
+    if (!/\.(gov|nic)\.in$/i.test(cleanEmail)) {
+      return { ok: false, errorCode: "invalid_govt_domain" };
+    }
+    if (
+      !input.officialName.trim() ||
+      !input.designation.trim() ||
+      !input.district.trim() ||
+      input.securityPin.replace(/\D/g, "").length !== 4
+    ) {
+      return { ok: false, errorCode: "required_fields" };
+    }
+    if (state.govtAllowlist.some((g) => g.email.toLowerCase() === cleanEmail)) {
+      return { ok: false, errorCode: "govt_email_duplicate" };
+    }
+    const nextOfficial: GovtOfficial = {
+      id: `gov-${Date.now()}`,
+      email: cleanEmail,
+      officialName: input.officialName.trim(),
+      designation: input.designation.trim(),
+      district: input.district.trim(),
+      securityPin: input.securityPin.replace(/\D/g, ""),
+      failedAttempts: 0,
+      lockedUntil: null,
+      trustedDeviceIds: [],
+    };
+    writeState({
+      ...state,
+      govtAllowlist: [nextOfficial, ...state.govtAllowlist],
+    });
+    return { ok: true, data: nextOfficial };
+  };
+
+  const removeGovtOfficial = (id: string) => {
+    const target = state.govtAllowlist.find((g) => g.id === id);
+    const nextAllowlist = state.govtAllowlist.filter((g) => g.id !== id);
+    const nextGovtSession =
+      target && state.sessions.govtEmail === target.email
+        ? null
+        : state.sessions.govtEmail;
+    writeState({
+      ...state,
+      govtAllowlist: nextAllowlist,
+      sessions: {
+        ...state.sessions,
+        govtEmail: nextGovtSession,
+      },
+    });
+  };
+
+  const registerTransporter = (
+    input: TransporterSignUpInput
+  ): AuthResult<TransporterAccount> => {
+    const cleanPhone = normalizePhone(input.phone);
+    if (cleanPhone.length !== 10) {
+      return { ok: false, errorCode: "invalid_phone" };
+    }
+    if (state.transporters.some((t) => normalizePhone(t.phone) === cleanPhone)) {
+      return { ok: false, errorCode: "phone_already_registered" };
+    }
+    const newTransporter: TransporterAccount = {
+      id: `trans-${Date.now()}`,
+      fullName: input.fullName.trim(),
+      phone: cleanPhone,
+      drivingLicense: input.drivingLicense.trim().toUpperCase(),
+      vehicleRc: input.vehicleRc.trim().toUpperCase(),
+      vehicleType: input.vehicleType.trim(),
+      vehicleCapacityKg: Number(input.vehicleCapacityKg) || 1000,
+      insuranceNumber: input.insuranceNumber.trim().toUpperCase(),
+      bankOrUpi: input.bankOrUpi.trim(),
+      isOnline: false,
+      verificationStatus: "pending",
+      verifiedBadge: false,
+      submittedAt: new Date().toISOString(),
+    };
+    writeState({
+      ...state,
+      transporters: [newTransporter, ...state.transporters],
+      sessions: {
+        ...state.sessions,
+        transporterId: newTransporter.id,
+      },
+    });
+    return { ok: true, data: newTransporter };
+  };
+
+  const loginTransporterByPhone = (
+    phone: string
+  ): AuthResult<TransporterAccount> => {
+    const cleanPhone = normalizePhone(phone);
+    const existing = state.transporters.find(
+      (t) => normalizePhone(t.phone) === cleanPhone
+    );
+    if (!existing) {
+      return { ok: false, errorCode: "account_not_found" };
+    }
+    writeState({
+      ...state,
+      sessions: {
+        ...state.sessions,
+        transporterId: existing.id,
+      },
+    });
+    return { ok: true, data: existing };
+  };
+
+  const registerMarketer = (
+    input: MarketerSignUpInput
+  ): AuthResult<MarketerAccount> => {
+    const cleanPhone = normalizePhone(input.phone);
+    if (cleanPhone.length !== 10) {
+      return { ok: false, errorCode: "invalid_phone" };
+    }
+    if (state.marketers.some((m) => normalizePhone(m.phone) === cleanPhone)) {
+      return { ok: false, errorCode: "phone_already_registered" };
+    }
+    const newMarketer: MarketerAccount = {
+      id: `mkt-${Date.now()}`,
+      businessName: input.businessName.trim(),
+      buyerCategory: input.buyerCategory,
+      phone: cleanPhone,
+      aadhaarOrPan: input.aadhaarOrPan.trim().toUpperCase(),
+      deliveryAddress: input.deliveryAddress.trim(),
+      gstOrTradeLicense: input.gstOrTradeLicense?.trim() || "",
+      verificationStatus: "pending",
+      verifiedBadge: false,
+      submittedAt: new Date().toISOString(),
+    };
+    writeState({
+      ...state,
+      marketers: [newMarketer, ...state.marketers],
+      sessions: {
+        ...state.sessions,
+        marketerId: newMarketer.id,
+      },
+    });
+    return { ok: true, data: newMarketer };
+  };
+
+  const loginMarketerByPhone = (
+    phone: string
+  ): AuthResult<MarketerAccount> => {
+    const cleanPhone = normalizePhone(phone);
+    const existing = state.marketers.find(
+      (m) => normalizePhone(m.phone) === cleanPhone
+    );
+    if (!existing) {
+      return { ok: false, errorCode: "account_not_found" };
+    }
+    writeState({
+      ...state,
+      sessions: {
+        ...state.sessions,
+        marketerId: existing.id,
+      },
+    });
+    return { ok: true, data: existing };
+  };
+
+  const loginAdmin = (
+    identifier: string,
+    password: string,
+    pin: string
+  ): AuthResult<AdminAccount> => {
+    const cleanId = identifier.trim().toLowerCase();
+    const admin = state.admins.find(
+      (a) =>
+        a.email.toLowerCase() === cleanId ||
+        a.adminCode.toLowerCase() === cleanId
+    );
+    if (
+      !admin ||
+      admin.password !== password ||
+      admin.securityPin !== pin.trim()
+    ) {
+      return { ok: false, errorCode: "invalid_admin_credentials" };
+    }
+    writeState({
+      ...state,
+      sessions: {
+        ...state.sessions,
+        adminId: admin.id,
+      },
+    });
+    return { ok: true, data: admin };
+  };
+
+  const setVerificationStatus = (
+    role: "farmer" | "transporter" | "marketer",
+    id: string,
+    status: VerificationStatus,
+    rejectionReason?: string
+  ) => {
+    const verifiedBadge = status === "verified";
+    const reason =
+      status === "rejected" ? rejectionReason?.trim() || "KYC mismatch" : undefined;
+
+    if (role === "farmer") {
+      writeState({
+        ...state,
+        farmers: state.farmers.map((f) =>
+          f.id === id
+            ? {
+                ...f,
+                verificationStatus: status,
+                verifiedBadge,
+                rejectionReason: reason,
+              }
+            : f
+        ),
+      });
+    } else if (role === "transporter") {
+      writeState({
+        ...state,
+        transporters: state.transporters.map((t) =>
+          t.id === id
+            ? {
+                ...t,
+                verificationStatus: status,
+                verifiedBadge,
+                rejectionReason: reason,
+              }
+            : t
+        ),
+      });
+    } else {
+      writeState({
+        ...state,
+        marketers: state.marketers.map((m) =>
+          m.id === id
+            ? {
+                ...m,
+                verificationStatus: status,
+                verifiedBadge,
+                rejectionReason: reason,
+              }
+            : m
+        ),
+      });
+    }
+  };
+
+  const updateKmRate = (id: string, baseFare: number, ratePerKm: number) => {
+    writeState({
+      ...state,
+      kmRates: state.kmRates.map((rate) =>
+        rate.id === id
+          ? {
+              ...rate,
+              baseFare: Math.max(0, Number(baseFare) || 0),
+              ratePerKm: Math.max(1, Number(ratePerKm) || 1),
+            }
+          : rate
+      ),
+    });
+  };
+
+  const resolveUserReport = (id: string) => {
+    writeState({
+      ...state,
+      userReports: state.userReports.map((rep) =>
+        rep.id === id ? { ...rep, status: "resolved" } : rep
+      ),
+    });
+  };
+
+  const resolveTripSos = (tripId: string) => {
+    writeState({
+      ...state,
+      transportTrips: state.transportTrips.map((trip) =>
+        trip.id === tripId ? { ...trip, sosAlert: false } : trip
+      ),
+    });
+  };
+
+  const acknowledgeOverproduction = (alertId: string) => {
+    writeState({
+      ...state,
+      overproductionAlerts: state.overproductionAlerts.map((alert) =>
+        alert.id === alertId ? { ...alert, acknowledged: true } : alert
+      ),
+    });
+  };
+
+  const updateFarmerLand = (
+    farmerId: string,
+    input: {
+      totalAcres: number;
+      cents: number;
+      landInUse: number;
+      district: string;
+      primaryCrops: string[];
+    }
+  ) => {
+    const exists = state.farmerLands.some((l) => l.farmerId === farmerId);
+    const cleanTotal = Math.max(0, Number(input.totalAcres) || 0);
+    const cleanCents = Math.min(99, Math.max(0, Number(input.cents) || 0));
+    const cleanInUse = Math.max(0, Number(input.landInUse) || 0);
+
+    const nextLands: FarmerLand[] = exists
+      ? state.farmerLands.map((l) =>
+          l.farmerId === farmerId
+            ? {
+                ...l,
+                totalAcres: cleanTotal,
+                cents: cleanCents,
+                landInUse: cleanInUse,
+                district: input.district.trim() || l.district,
+                primaryCrops:
+                  input.primaryCrops.length > 0
+                    ? input.primaryCrops
+                    : l.primaryCrops,
+              }
+            : l
+        )
+      : [
+          {
+            id: `land-${Date.now()}`,
+            farmerId,
+            totalAcres: cleanTotal,
+            cents: cleanCents,
+            landInUse: cleanInUse,
+            district: input.district.trim() || "Thanjavur",
+            primaryCrops:
+              input.primaryCrops.length > 0 ? input.primaryCrops : ["Paddy"],
+          },
+          ...state.farmerLands,
+        ];
+
+    writeState({ ...state, farmerLands: nextLands });
+  };
+
+  const toggleFarmerNotifications = (farmerId: string) => {
+    writeState({
+      ...state,
+      farmers: state.farmers.map((f) =>
+        f.id === farmerId
+          ? { ...f, notificationsEnabled: !(f.notificationsEnabled ?? true) }
+          : f
+      ),
+    });
+  };
+
+  const addCropListing = (input: {
+    farmerId: string;
+    cropName: string;
+    availableQuantityKg: number;
+    expectedPricePerKg: number;
+    district: string;
+    transportAvailable: boolean;
+  }): CropListing => {
+    const newListing: CropListing = {
+      id: `crop-${Date.now()}`,
+      farmerId: input.farmerId,
+      cropName: input.cropName.trim(),
+      availableQuantityKg: Math.max(1, Number(input.availableQuantityKg) || 1),
+      expectedPricePerKg: Math.max(1, Number(input.expectedPricePerKg) || 1),
+      district: input.district.trim() || "Thanjavur",
+      transportAvailable: input.transportAvailable,
+      isActive: true,
+    };
+    writeState({
+      ...state,
+      cropListings: [newListing, ...state.cropListings],
+    });
+    return newListing;
+  };
+
+  const acceptMarketerTransportRequest = (
+    orderId: string,
+    updatedPricePerKg: number
+  ) => {
+    const cleanPrice = Math.max(1, Number(updatedPricePerKg) || 1);
+    writeState({
+      ...state,
+      marketerOrders: state.marketerOrders.map((ord) =>
+        ord.id === orderId
+          ? {
+              ...ord,
+              agreedPricePerKg: cleanPrice,
+              totalAmount: ord.quantityKg * cleanPrice,
+              status: "ready_for_payment",
+            }
+          : ord
+      ),
+    });
+  };
+
+  const subscribeFarmerAiPlan = (
+    farmerId: string,
+    planName: string,
+    amountInr: number,
+    paymentMethod: "UPI" | "Card" | "NetBanking"
+  ) => {
+    const farmer = state.farmers.find((f) => f.id === farmerId);
+    const sub: FarmerAiSubscription = {
+      id: `sub-${Date.now()}`,
+      farmerId,
+      farmerName: farmer?.fullName ?? "Farmer",
+      phone: farmer?.phone ?? "",
+      planName,
+      amountInr,
+      paymentMethod,
+      status: "active",
+      subscribedAt: new Date().toISOString(),
+    };
+    const log: OnlinePaymentLog = {
+      id: `pay-${Date.now()}`,
+      referenceId: `pay_Rzp${String(Date.now()).slice(-6)}`,
+      payerName: farmer?.fullName ?? "Farmer",
+      payerRole: "farmer",
+      purpose: `AI ${planName} Plan`,
+      amountInr,
+      method: paymentMethod,
+      payoutTo: "GreenTech Innovations",
+      status: "captured",
+      createdAt: new Date().toISOString(),
+    };
+    writeState({
+      ...state,
+      aiSubscriptions: [sub, ...state.aiSubscriptions],
+      paymentLogs: [log, ...state.paymentLogs],
+    });
+  };
+
+  const bookFarmerTransport = (input: {
+    farmerId: string;
+    pickupLocation: string;
+    dropLocation: string;
+    cropName: string;
+    weightKg: number;
+    vehicleType: string;
+    kmDistance: number;
+    fare: number;
+    paymentMethod: "UPI" | "Card" | "NetBanking";
+  }): TransportTrip => {
+    const farmer = state.farmers.find((f) => f.id === input.farmerId);
+    const otp = String(Math.floor(1000 + Math.random() * 9000));
+    const newTrip: TransportTrip = {
+      id: `trip-${Date.now()}`,
+      farmerId: input.farmerId,
+      transporterId: state.transporters.find((tr) => tr.verifiedBadge)?.id,
+      vehicleType: input.vehicleType,
+      pickupLocation: input.pickupLocation.trim(),
+      dropLocation: input.dropLocation.trim(),
+      cropName: input.cropName.trim(),
+      weightKg: Math.max(1, Number(input.weightKg) || 100),
+      kmDistance: Math.max(1, Number(input.kmDistance) || 10),
+      fare: Math.max(1, Number(input.fare) || 200),
+      pickupOtp: otp,
+      status: "arriving",
+      sosAlert: false,
+    };
+    const log: OnlinePaymentLog = {
+      id: `pay-${Date.now()}`,
+      referenceId: `pay_Rzp${String(Date.now()).slice(-6)}`,
+      payerName: farmer?.fullName ?? "Farmer",
+      payerRole: "farmer",
+      purpose: `Farm Transport (${input.kmDistance} km · ${input.vehicleType})`,
+      amountInr: newTrip.fare,
+      method: input.paymentMethod,
+      payoutTo: "Seva Bot Verified Transporter",
+      status: "captured",
+      createdAt: new Date().toISOString(),
+    };
+    writeState({
+      ...state,
+      transportTrips: [newTrip, ...state.transportTrips],
+      paymentLogs: [log, ...state.paymentLogs],
+    });
+    return newTrip;
+  };
+
+  const submitUserReport = (input: {
+    reporterRole: "farmer" | "transporter" | "marketer" | "government";
+    reporterName: string;
+    reporterPhone: string;
+    reporterEmail?: string;
+    title: string;
+    description: string;
+  }): UserReport => {
+    const newReport: UserReport = {
+      id: `rep-${Date.now()}`,
+      reporterRole: input.reporterRole,
+      reporterName: input.reporterName,
+      reporterPhone: input.reporterPhone,
+      reporterEmail: input.reporterEmail || "support@sevabot.in",
+      title: input.title.trim(),
+      description: input.description.trim(),
+      status: "open",
+      createdAt: new Date().toISOString(),
+    };
+    writeState({
+      ...state,
+      userReports: [newReport, ...state.userReports],
+    });
+    return newReport;
+  };
+
+  const toggleTransporterOnline = (transporterId: string) => {
+    writeState({
+      ...state,
+      transporters: state.transporters.map((tr) =>
+        tr.id === transporterId ? { ...tr, isOnline: !tr.isOnline } : tr
+      ),
+    });
+  };
+
+  const acceptTripRequest = (
+    tripId: string,
+    transporterId: string,
+    fareOverride?: number
+  ) => {
+    const transporter = state.transporters.find((tr) => tr.id === transporterId);
+    writeState({
+      ...state,
+      transportTrips: state.transportTrips.map((trip) =>
+        trip.id === tripId
+          ? {
+              ...trip,
+              transporterId,
+              vehicleType: transporter?.vehicleType ?? trip.vehicleType,
+              fare: fareOverride ?? trip.fare,
+              status: "arriving",
+            }
+          : trip
+      ),
+    });
+  };
+
+  const declineTripRequest = (tripId: string, transporterId: string) => {
+    writeState({
+      ...state,
+      transportTrips: state.transportTrips.map((trip) =>
+        trip.id === tripId
+          ? {
+              ...trip,
+              declinedByIds: [...(trip.declinedByIds ?? []), transporterId],
+            }
+          : trip
+      ),
+    });
+  };
+
+  const advanceTripWithOtp = (
+    tripId: string,
+    enteredOtp: string
+  ): AuthResult<TransportTrip> => {
+    const target = state.transportTrips.find((tr) => tr.id === tripId);
+    if (!target) {
+      return { ok: false, errorCode: "required_fields" };
+    }
+    if (enteredOtp.trim() !== target.pickupOtp) {
+      return { ok: false, errorCode: "invalid_pickup_otp" };
+    }
+    const updatedTrip: TransportTrip = {
+      ...target,
+      status: "in_transit",
+    };
+    writeState({
+      ...state,
+      transportTrips: state.transportTrips.map((tr) =>
+        tr.id === tripId ? updatedTrip : tr
+      ),
+      marketerOrders: target.orderId
+        ? state.marketerOrders.map((ord) =>
+            ord.id === target.orderId ? { ...ord, status: "in_transit" } : ord
+          )
+        : state.marketerOrders,
+    });
+    return { ok: true, data: updatedTrip };
+  };
+
+  const markTripDelivered = (tripId: string) => {
+    const target = state.transportTrips.find((tr) => tr.id === tripId);
+    writeState({
+      ...state,
+      transportTrips: state.transportTrips.map((tr) =>
+        tr.id === tripId ? { ...tr, status: "delivered" } : tr
+      ),
+      marketerOrders: target?.orderId
+        ? state.marketerOrders.map((ord) =>
+            ord.id === target.orderId ? { ...ord, status: "delivered" } : ord
+          )
+        : state.marketerOrders,
+    });
+  };
+
+  const triggerTripSos = (tripId: string) => {
+    writeState({
+      ...state,
+      transportTrips: state.transportTrips.map((tr) =>
+        tr.id === tripId
+          ? { ...tr, sosAlert: true, sosTriggeredAt: new Date().toISOString() }
+          : tr
+      ),
+    });
+  };
+
+  const createMarketerOrder = (input: {
+    marketerId: string;
+    listingId: string;
+    quantityKg: number;
+    transportMode: "farmer_provided" | "sevabot_transporter" | "farmer_requested";
+    vehicleType?: string;
+    kmDistance?: number;
+    transportFare?: number;
+    deliveryAddress?: string;
+  }): AuthResult<MarketerOrder> => {
+    const listing = state.cropListings.find((c) => c.id === input.listingId);
+    if (!listing) {
+      return { ok: false, errorCode: "required_fields" };
+    }
+    const qty = Math.min(
+      listing.availableQuantityKg,
+      Math.max(1, Number(input.quantityKg) || 1)
+    );
+    const cropTotal = qty * listing.expectedPricePerKg;
+    const status =
+      input.transportMode === "farmer_requested"
+        ? "pending_farmer_price"
+        : "ready_for_payment";
+
+    const newOrder: MarketerOrder = {
+      id: `ord-${Date.now()}`,
+      marketerId: input.marketerId,
+      farmerId: listing.farmerId,
+      cropListingId: listing.id,
+      cropName: listing.cropName,
+      quantityKg: qty,
+      agreedPricePerKg: listing.expectedPricePerKg,
+      totalAmount: cropTotal,
+      transportMode: input.transportMode,
+      vehicleType: input.vehicleType,
+      kmDistance: input.kmDistance,
+      transportFare: input.transportFare,
+      deliveryAddress: input.deliveryAddress,
+      status,
+      createdAt: new Date().toISOString(),
+    };
+
+    writeState({
+      ...state,
+      marketerOrders: [newOrder, ...state.marketerOrders],
+    });
+    return { ok: true, data: newOrder };
+  };
+
+  const payMarketerOrder = (
+    orderId: string,
+    paymentMethod: "UPI" | "Card" | "NetBanking"
+  ): AuthResult<MarketerOrder> => {
+    const order = state.marketerOrders.find((o) => o.id === orderId);
+    if (!order || order.status !== "ready_for_payment") {
+      return { ok: false, errorCode: "required_fields" };
+    }
+    const marketer = state.marketers.find((m) => m.id === order.marketerId);
+    const farmer = state.farmers.find((f) => f.id === order.farmerId);
+    const transportFare = order.transportFare ?? 0;
+    const grandTotal = order.totalAmount + transportFare;
+
+    const updatedOrder: MarketerOrder = {
+      ...order,
+      status: "paid",
+      paymentMethod,
+    };
+
+    const paymentLog: OnlinePaymentLog = {
+      id: `pay-${Date.now()}`,
+      referenceId: `pay_Rzp${String(Date.now()).slice(-6)}`,
+      payerName: marketer?.businessName ?? "Marketer",
+      payerRole: "marketer",
+      purpose: `Order #${order.id.slice(-4)} · ${order.cropName} (${order.quantityKg} kg)`,
+      amountInr: grandTotal,
+      method: paymentMethod,
+      payoutTo: `${farmer?.fullName ?? "Farmer"} (${farmer?.bankName ?? "Bank"})`,
+      status: "settled",
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextTrips = [...state.transportTrips];
+    if (
+      order.transportMode === "sevabot_transporter" ||
+      order.transportMode === "farmer_requested"
+    ) {
+      const otp = String(Math.floor(1000 + Math.random() * 9000));
+      nextTrips.unshift({
+        id: `trip-${Date.now()}`,
+        orderId: order.id,
+        farmerId: order.farmerId,
+        vehicleType: order.vehicleType ?? "Mini Truck",
+        pickupLocation: `${farmer?.city ?? "Farm Gate"}, ${farmer?.state ?? "Tamil Nadu"}`,
+        dropLocation:
+          order.deliveryAddress || marketer?.deliveryAddress || "Buyer Store",
+        cropName: order.cropName,
+        weightKg: order.quantityKg,
+        kmDistance: order.kmDistance ?? 20,
+        fare: transportFare || 680,
+        pickupOtp: otp,
+        status: "requested",
+        sosAlert: false,
+      });
+    }
+
+    writeState({
+      ...state,
+      marketerOrders: state.marketerOrders.map((o) =>
+        o.id === orderId ? updatedOrder : o
+      ),
+      cropListings: state.cropListings.map((c) =>
+        c.id === order.cropListingId
+          ? {
+              ...c,
+              availableQuantityKg: Math.max(
+                0,
+                c.availableQuantityKg - order.quantityKg
+              ),
+            }
+          : c
+      ),
+      paymentLogs: [paymentLog, ...state.paymentLogs],
+      transportTrips: nextTrips,
+    });
+
+    return { ok: true, data: updatedOrder };
+  };
+
+  const logoutRole = (
+    role: "farmer" | "government" | "transporters" | "marketers" | "admin"
+  ) => {
+    const nextSessions = { ...state.sessions };
+    if (role === "farmer") nextSessions.farmerId = null;
+    if (role === "government") nextSessions.govtEmail = null;
+    if (role === "transporters") nextSessions.transporterId = null;
+    if (role === "marketers") nextSessions.marketerId = null;
+    if (role === "admin") nextSessions.adminId = null;
+    writeState({ ...state, sessions: nextSessions });
+  };
+
+  const resetDemoData = () => {
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Ignore storage errors.
+      }
+    }
+    writeState(SEED_STATE);
+  };
+
+  const activeFarmer =
+    state.farmers.find((f) => f.id === state.sessions.farmerId) ?? null;
+  const activeGovt =
+    state.govtAllowlist.find((g) => g.email === state.sessions.govtEmail) ??
+    null;
+  const activeTransporter =
+    state.transporters.find((t) => t.id === state.sessions.transporterId) ??
+    null;
+  const activeMarketer =
+    state.marketers.find((m) => m.id === state.sessions.marketerId) ?? null;
+  const activeAdmin =
+    state.admins.find((a) => a.id === state.sessions.adminId) ?? null;
+
+  return (
+    <StoreContext.Provider
+      value={{
+        state,
+        activeFarmer,
+        activeGovt,
+        activeTransporter,
+        activeMarketer,
+        activeAdmin,
+        isCurrentGovtDeviceTrusted,
+        verifyOtpCode,
+        registerFarmer,
+        loginFarmerByPhone,
+        checkGovtEmail,
+        trustGovtDevice,
+        verifyGovtPin,
+        unlockGovtDemoLock,
+        addGovtOfficial,
+        removeGovtOfficial,
+        registerTransporter,
+        loginTransporterByPhone,
+        registerMarketer,
+        loginMarketerByPhone,
+        loginAdmin,
+        setVerificationStatus,
+        updateKmRate,
+        resolveUserReport,
+        resolveTripSos,
+        acknowledgeOverproduction,
+        updateFarmerLand,
+        toggleFarmerNotifications,
+        addCropListing,
+        acceptMarketerTransportRequest,
+        subscribeFarmerAiPlan,
+        bookFarmerTransport,
+        submitUserReport,
+        toggleTransporterOnline,
+        acceptTripRequest,
+        declineTripRequest,
+        advanceTripWithOtp,
+        markTripDelivered,
+        triggerTripSos,
+        createMarketerOrder,
+        payMarketerOrder,
+        logoutRole,
+        resetDemoData,
+      }}
+    >
+      {children}
+    </StoreContext.Provider>
+  );
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) {
+    throw new Error("useStore must be used inside StoreProvider");
+  }
+  return ctx;
+}

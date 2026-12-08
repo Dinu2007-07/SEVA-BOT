@@ -1,0 +1,800 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  BadgeCheck,
+  CheckCircle2,
+  CreditCard,
+  Lock,
+  LogOut,
+  MapPin,
+  Package,
+  Search,
+  ShoppingBasket,
+  Sprout,
+  Truck,
+  X,
+} from "lucide-react";
+import { SiteHeader } from "@/components/SiteHeader";
+import { useTranslation } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
+import type { CropListing, MarketerAccount } from "@/lib/types";
+
+type MarketerTab = "marketplace" | "orders";
+
+export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
+  const { t } = useTranslation();
+  const { state, createMarketerOrder, payMarketerOrder, logoutRole } =
+    useStore();
+
+  const md = t.marketerDashboard;
+  const [activeTab, setActiveTab] = useState<MarketerTab>("marketplace");
+
+  // Marketplace filters
+  const [searchCrop, setSearchCrop] = useState("");
+  const [districtFilter, setDistrictFilter] = useState("all");
+  const [maxPriceFilter, setMaxPriceFilter] = useState("");
+
+  // 3-Step Order Flow state
+  const [selectedListing, setSelectedListing] = useState<CropListing | null>(
+    null
+  );
+  const [flowStep, setFlowStep] = useState<1 | 2 | 3>(1);
+  const [orderQty, setOrderQty] = useState("100");
+  const [transportOption, setTransportOption] = useState<
+    "sevabot_transporter" | "farmer_requested"
+  >("sevabot_transporter");
+  const [vehicleType, setVehicleType] = useState(
+    state.kmRates[0]?.vehicleType ?? "Mini Truck"
+  );
+  const [kmDistance, setKmDistance] = useState("24");
+  const [deliveryAddress, setDeliveryAddress] = useState(
+    marketer.deliveryAddress
+  );
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
+  const [payMethod, setPayMethod] = useState<"UPI" | "Card" | "NetBanking">(
+    "UPI"
+  );
+  const [paidToast, setPaidToast] = useState(false);
+
+  // Only verified farmer active listings
+  const verifiedListings = state.cropListings.filter((crop) => {
+    const farmer = state.farmers.find((f) => f.id === crop.farmerId);
+    return crop.isActive && crop.availableQuantityKg > 0 && farmer?.verifiedBadge;
+  });
+
+  const districts = Array.from(
+    new Set(verifiedListings.map((c) => c.district))
+  );
+
+  const filteredListings = verifiedListings.filter((crop) => {
+    const matchesSearch =
+      !searchCrop.trim() ||
+      crop.cropName.toLowerCase().includes(searchCrop.trim().toLowerCase());
+    const matchesDistrict =
+      districtFilter === "all" || crop.district === districtFilter;
+    const maxP = Number(maxPriceFilter);
+    const matchesPrice = !maxPriceFilter || !maxP || crop.expectedPricePerKg <= maxP;
+    return matchesSearch && matchesDistrict && matchesPrice;
+  });
+
+  const myOrders = state.marketerOrders.filter(
+    (ord) => ord.marketerId === marketer.id
+  );
+
+  const liveActiveOrder = activeOrderId
+    ? state.marketerOrders.find((o) => o.id === activeOrderId) ?? null
+    : null;
+
+  const selectedRate =
+    state.kmRates.find((r) => r.vehicleType === vehicleType) ?? state.kmRates[0];
+  const numericKm = Math.max(1, Number(kmDistance) || 1);
+  const calculatedTransportFare = selectedRate
+    ? selectedRate.baseFare + numericKm * selectedRate.ratePerKm
+    : 200 + numericKm * 24;
+
+  const openOrderForListing = (listing: CropListing) => {
+    setSelectedListing(listing);
+    setActiveOrderId(null);
+    setOrderQty(String(Math.min(100, listing.availableQuantityKg)));
+    setTransportOption("sevabot_transporter");
+    setFlowStep(1);
+  };
+
+  const handleConfirmStep2 = (
+    mode: "farmer_provided" | "sevabot_transporter" | "farmer_requested"
+  ) => {
+    if (!selectedListing) return;
+    const res = createMarketerOrder({
+      marketerId: marketer.id,
+      listingId: selectedListing.id,
+      quantityKg: Number(orderQty) || 50,
+      transportMode: mode,
+      vehicleType: mode === "sevabot_transporter" ? vehicleType : undefined,
+      kmDistance: mode === "sevabot_transporter" ? numericKm : undefined,
+      transportFare:
+        mode === "sevabot_transporter" ? calculatedTransportFare : 0,
+      deliveryAddress,
+    });
+    if (res.ok) {
+      setActiveOrderId(res.data.id);
+      setFlowStep(3);
+    }
+  };
+
+  const handlePayOrder = () => {
+    if (!liveActiveOrder || liveActiveOrder.status !== "ready_for_payment") {
+      return;
+    }
+    const res = payMarketerOrder(liveActiveOrder.id, payMethod);
+    if (res.ok) {
+      setSelectedListing(null);
+      setActiveOrderId(null);
+      setActiveTab("orders");
+      setPaidToast(true);
+      setTimeout(() => setPaidToast(false), 3500);
+    }
+  };
+
+  const inputCls =
+    "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <SiteHeader showBackHome />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 space-y-6">
+        {/* Header Bar */}
+        <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#1B4332] text-[#52B788]">
+                <ShoppingBasket className="h-7 w-7" aria-hidden="true" />
+              </div>
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1B4332] px-3 py-0.5 text-xs font-bold text-[#FAF7F0]">
+                  <BadgeCheck className="h-3.5 w-3.5 text-[#52B788]" aria-hidden="true" />
+                  <span>{t.auth.marketers.verifiedBadge}</span>
+                </span>
+                <h1 className="mt-1 text-xl font-extrabold text-[#1B261E]">
+                  {marketer.businessName}
+                </h1>
+                <p className="text-xs font-semibold text-[#4C5E52]">
+                  {t.auth.marketers.categories[marketer.buyerCategory]} ·{" "}
+                  {marketer.deliveryAddress}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => logoutRole("marketers")}
+              className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-2xl border border-[#DFD7C4] bg-white px-4 text-sm font-bold text-[#1B261E] hover:bg-[#EBE3D2] cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>{t.common.logout}</span>
+            </button>
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab("marketplace")}
+              className={`min-h-12 rounded-2xl border px-4 text-sm font-bold transition cursor-pointer ${
+                activeTab === "marketplace"
+                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
+                  : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+              }`}
+            >
+              {md.tabs.marketplace}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("orders")}
+              className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-bold transition cursor-pointer ${
+                activeTab === "orders"
+                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
+                  : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+              }`}
+            >
+              <span>{md.tabs.orders}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                  activeTab === "orders"
+                    ? "bg-[#52B788] text-[#0F291E]"
+                    : "bg-[#DFD7C4] text-[#1B261E]"
+                }`}
+              >
+                {myOrders.length}
+              </span>
+            </button>
+          </div>
+        </section>
+
+        {/* 3-Step Order Flow Panel (when active) */}
+        {(selectedListing || liveActiveOrder) && (
+          <section className="rounded-3xl border-2 border-[#40916C] bg-[#FAF7F0] p-5 sm:p-6 shadow-md space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-extrabold text-[#1B4332]">
+                {md.orderFlow.title}
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedListing(null);
+                  setActiveOrderId(null);
+                }}
+                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#DFD7C4] bg-white px-3 text-xs font-bold text-[#1B261E] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{md.orderFlow.closeBtn}</span>
+              </button>
+            </div>
+
+            {/* 3-Step Indicator */}
+            <div className="grid grid-cols-3 gap-2 text-center text-xs font-extrabold">
+              {[
+                { num: 1, label: md.orderFlow.step1 },
+                { num: 2, label: md.orderFlow.step2 },
+                { num: 3, label: md.orderFlow.step3 },
+              ].map((s) => (
+                <div
+                  key={s.num}
+                  className={`rounded-xl border px-2 py-2.5 ${
+                    flowStep >= s.num
+                      ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
+                      : "border-[#DFD7C4] bg-white text-[#4C5E52]"
+                  }`}
+                >
+                  {s.label}
+                </div>
+              ))}
+            </div>
+
+            {/* Step 1: Quantity */}
+            {flowStep === 1 && selectedListing && (
+              <div className="rounded-2xl border border-[#DFD7C4] bg-white p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-base font-extrabold text-[#1B261E]">
+                    {selectedListing.cropName} ({selectedListing.district})
+                  </div>
+                  <div className="text-sm font-extrabold text-[#1B4332]">
+                    ₹{selectedListing.expectedPricePerKg}/kg ·{" "}
+                    {selectedListing.availableQuantityKg} kg max
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                      {md.orderFlow.qtyLabel}
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={selectedListing.availableQuantityKg}
+                      value={orderQty}
+                      onChange={(e) => setOrderQty(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="rounded-xl bg-[#E5F3EB] p-3.5 flex flex-col justify-center">
+                    <span className="text-xs font-bold text-[#1B4332]">
+                      {md.orderFlow.cropSubtotal}
+                    </span>
+                    <span className="text-2xl font-extrabold text-[#1B4332]">
+                      ₹
+                      {(
+                        Math.min(
+                          selectedListing.availableQuantityKg,
+                          Math.max(1, Number(orderQty) || 1)
+                        ) * selectedListing.expectedPricePerKg
+                      ).toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setFlowStep(2)}
+                  className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                >
+                  {md.orderFlow.nextBtn}
+                </button>
+              </div>
+            )}
+
+            {/* Step 2: Choose Transport */}
+            {flowStep === 2 && selectedListing && (
+              <div className="rounded-2xl border border-[#DFD7C4] bg-white p-5 space-y-4">
+                {selectedListing.transportAvailable ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2.5 rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-4 text-sm font-bold text-[#1B4332]">
+                      <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span>{md.orderFlow.farmerTransportReady}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleConfirmStep2("farmer_provided")}
+                      className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                    >
+                      {md.orderFlow.skipToPayBtn}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="text-sm font-extrabold text-[#1B261E]">
+                      {md.orderFlow.chooseOptionLabel}
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() => setTransportOption("sevabot_transporter")}
+                        className={`rounded-2xl border-2 p-4 text-left transition cursor-pointer ${
+                          transportOption === "sevabot_transporter"
+                            ? "border-[#1B4332] bg-[#E5F3EB]"
+                            : "border-[#DFD7C4] bg-[#FAF7F0]"
+                        }`}
+                      >
+                        <div className="text-sm font-extrabold text-[#1B261E]">
+                          {md.orderFlow.bookSevaBotTitle}
+                        </div>
+                        <p className="mt-1 text-xs text-[#4C5E52]">
+                          {md.orderFlow.bookSevaBotDesc}
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setTransportOption("farmer_requested")}
+                        className={`rounded-2xl border-2 p-4 text-left transition cursor-pointer ${
+                          transportOption === "farmer_requested"
+                            ? "border-[#B45309] bg-[#FFFBEB]"
+                            : "border-[#DFD7C4] bg-[#FAF7F0]"
+                        }`}
+                      >
+                        <div className="text-sm font-extrabold text-[#1B261E]">
+                          {md.orderFlow.requestFarmerTitle}
+                        </div>
+                        <p className="mt-1 text-xs text-[#4C5E52]">
+                          {md.orderFlow.requestFarmerDesc}
+                        </p>
+                      </button>
+                    </div>
+
+                    {transportOption === "sevabot_transporter" ? (
+                      <div className="space-y-3 rounded-2xl border border-[#DFD7C4] bg-[#FAF7F0] p-4">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                              {md.orderFlow.vehicleLabel}
+                            </label>
+                            <select
+                              value={vehicleType}
+                              onChange={(e) => setVehicleType(e.target.value)}
+                              className={inputCls}
+                            >
+                              {state.kmRates.map((rate) => (
+                                <option key={rate.id} value={rate.vehicleType}>
+                                  {rate.vehicleType} (₹{rate.baseFare} + ₹
+                                  {rate.ratePerKm}/km)
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                              {md.orderFlow.distanceLabel}
+                            </label>
+                            <input
+                              type="number"
+                              min={1}
+                              value={kmDistance}
+                              onChange={(e) => setKmDistance(e.target.value)}
+                              className={inputCls}
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                            {md.orderFlow.deliveryLabel}
+                          </label>
+                          <input
+                            type="text"
+                            value={deliveryAddress}
+                            onChange={(e) => setDeliveryAddress(e.target.value)}
+                            className={inputCls}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between rounded-xl bg-[#E5F3EB] px-4 py-2.5 text-sm font-extrabold text-[#1B4332]">
+                          <span>{md.orderFlow.transportFare}</span>
+                          <span>
+                            ₹{calculatedTransportFare.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleConfirmStep2("sevabot_transporter")
+                          }
+                          className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                        >
+                          {md.orderFlow.proceedPayBtn}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleConfirmStep2("farmer_requested")}
+                        className="min-h-12 w-full rounded-2xl bg-[#B45309] px-6 text-sm font-extrabold text-white hover:bg-[#92400E] cursor-pointer"
+                      >
+                        {md.orderFlow.sendFarmerReqBtn}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Step 3: Confirm Order + Online Payment (Locked if pending_farmer_price) */}
+            {flowStep === 3 && liveActiveOrder && (
+              <div className="rounded-2xl border border-[#DFD7C4] bg-white p-5 space-y-4">
+                {liveActiveOrder.status === "pending_farmer_price" ? (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-[#FCD34D] bg-[#FFFBEB] p-5 text-[#78350F]">
+                      <div className="flex items-center gap-2 text-base font-extrabold text-[#92400E]">
+                        <Lock className="h-5 w-5" aria-hidden="true" />
+                        <span>{md.orderFlow.lockedTitle}</span>
+                      </div>
+                      <p className="mt-2 text-sm">{md.orderFlow.lockedDesc}</p>
+                      <div className="mt-3 text-xs font-bold">
+                        {liveActiveOrder.cropName} · {liveActiveOrder.quantityKg}{" "}
+                        kg · ₹{liveActiveOrder.agreedPricePerKg}/kg
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled
+                      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#DFD7C4] px-6 text-sm font-extrabold text-[#4C5E52] cursor-not-allowed"
+                    >
+                      <Lock className="h-4 w-4" aria-hidden="true" />
+                      <span>{md.orderFlow.confirmPayBtn}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl bg-[#FAF7F0] border border-[#DFD7C4] p-4 space-y-1.5 text-sm">
+                      <div className="flex justify-between font-bold text-[#1B261E]">
+                        <span>
+                          {liveActiveOrder.cropName} ({liveActiveOrder.quantityKg}{" "}
+                          kg × ₹{liveActiveOrder.agreedPricePerKg})
+                        </span>
+                        <span>
+                          ₹{liveActiveOrder.totalAmount.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      {(liveActiveOrder.transportFare ?? 0) > 0 && (
+                        <div className="flex justify-between text-xs font-semibold text-[#4C5E52]">
+                          <span>
+                            {md.orderFlow.transportFare} (
+                            {liveActiveOrder.vehicleType})
+                          </span>
+                          <span>
+                            ₹
+                            {(liveActiveOrder.transportFare ?? 0).toLocaleString(
+                              "en-IN"
+                            )}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex justify-between border-t border-[#DFD7C4] pt-2 text-lg font-extrabold text-[#1B4332]">
+                        <span>{md.orderFlow.grandTotalLabel}</span>
+                        <span>
+                          ₹
+                          {(
+                            liveActiveOrder.totalAmount +
+                            (liveActiveOrder.transportFare ?? 0)
+                          ).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="mb-1.5 text-xs font-bold uppercase text-[#4C5E52]">
+                        {md.orderFlow.paymentMethodLabel}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {(["UPI", "Card", "NetBanking"] as const).map(
+                          (method) => (
+                            <button
+                              key={method}
+                              type="button"
+                              onClick={() => setPayMethod(method)}
+                              className={`min-h-10 rounded-xl border px-4 text-xs font-extrabold cursor-pointer ${
+                                payMethod === method
+                                  ? "border-[#1B4332] bg-[#1B4332] text-white"
+                                  : "border-[#DFD7C4] bg-[#FAF7F0] text-[#1B261E]"
+                              }`}
+                            >
+                              {method}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handlePayOrder}
+                      className="flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-base font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                    >
+                      <CreditCard
+                        className="h-5 w-5 text-[#52B788]"
+                        aria-hidden="true"
+                      />
+                      <span>{md.orderFlow.confirmPayBtn}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Tab 1: Crop Marketplace */}
+        {activeTab === "marketplace" && (
+          <section className="space-y-5">
+            {/* Filters */}
+            <div className="grid gap-3 rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-4 sm:grid-cols-3">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#4C5E52]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={searchCrop}
+                  onChange={(e) => setSearchCrop(e.target.value)}
+                  placeholder={md.filters.searchPlaceholder}
+                  className="min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white pl-10 pr-3 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
+                />
+              </div>
+              <select
+                value={districtFilter}
+                onChange={(e) => setDistrictFilter(e.target.value)}
+                className={inputCls}
+              >
+                <option value="all">{md.filters.allDistricts}</option>
+                {districts.map((dist) => (
+                  <option key={dist} value={dist}>
+                    {dist}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min={1}
+                value={maxPriceFilter}
+                onChange={(e) => setMaxPriceFilter(e.target.value)}
+                placeholder={md.filters.maxPriceLabel}
+                className={inputCls}
+              />
+            </div>
+
+            {filteredListings.length === 0 ? (
+              <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-8 text-center text-sm font-semibold text-[#4C5E52]">
+                {md.marketplace.empty}
+              </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {filteredListings.map((crop) => {
+                  const farmer = state.farmers.find(
+                    (f) => f.id === crop.farmerId
+                  );
+                  return (
+                    <article
+                      key={crop.id}
+                      className="flex flex-col justify-between rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 shadow-xs"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F3EB] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]">
+                            <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                            {md.marketplace.verifiedFarmer}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                              crop.transportAvailable
+                                ? "bg-[#DCFCE7] text-[#166534]"
+                                : "bg-[#FEF3C7] text-[#92400E]"
+                            }`}
+                          >
+                            <Truck className="h-3 w-3" aria-hidden="true" />
+                            {crop.transportAvailable
+                              ? md.marketplace.transportYes
+                              : md.marketplace.transportNo}
+                          </span>
+                        </div>
+
+                        <h3 className="mt-3 flex items-center gap-2 text-lg font-extrabold text-[#1B261E]">
+                          <Sprout
+                            className="h-5 w-5 text-[#40916C]"
+                            aria-hidden="true"
+                          />
+                          <span>{crop.cropName}</span>
+                        </h3>
+
+                        <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#4C5E52]">
+                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {farmer?.fullName} · {crop.district}
+                          </span>
+                        </p>
+
+                        <div className="mt-4 flex items-end justify-between rounded-2xl border border-[#DFD7C4] bg-white px-4 py-3">
+                          <div>
+                            <div className="text-[11px] font-bold text-[#4C5E52]">
+                              {md.marketplace.availableQty}
+                            </div>
+                            <div className="text-base font-extrabold text-[#1B261E]">
+                              {crop.availableQuantityKg} kg
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-2xl font-extrabold text-[#1B4332]">
+                              ₹{crop.expectedPricePerKg}
+                              <span className="text-xs font-semibold text-[#4C5E52]">
+                                /kg
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => openOrderForListing(crop)}
+                        className="mt-4 min-h-12 w-full rounded-2xl bg-[#1B4332] px-5 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                      >
+                        {md.marketplace.orderBtn}
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Tab 2: My Orders & Live Tracking */}
+        {activeTab === "orders" && (
+          <section className="space-y-4">
+            {paidToast && (
+              <div className="flex items-center gap-2 rounded-2xl bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]">
+                <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" aria-hidden="true" />
+                <span>{md.orderFlow.paidToast}</span>
+              </div>
+            )}
+
+            {myOrders.length === 0 ? (
+              <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-8 text-center text-sm font-semibold text-[#4C5E52]">
+                {md.orders.empty}
+              </div>
+            ) : (
+              myOrders.map((ord) => {
+                const farmer = state.farmers.find((f) => f.id === ord.farmerId);
+                const isLocked = ord.status === "pending_farmer_price";
+                const isReady = ord.status === "ready_for_payment";
+                const isPaidOrMore =
+                  ord.status === "paid" ||
+                  ord.status === "in_transit" ||
+                  ord.status === "delivered";
+
+                const stageIdx =
+                  ord.status === "delivered"
+                    ? 4
+                    : ord.status === "in_transit"
+                    ? 3
+                    : ord.status === "paid"
+                    ? 2
+                    : 1;
+
+                return (
+                  <article
+                    key={ord.id}
+                    className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-xs space-y-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${
+                            isLocked
+                              ? "bg-[#FEF3C7] text-[#92400E]"
+                              : isReady
+                              ? "bg-[#DCFCE7] text-[#166534]"
+                              : "bg-[#E5F3EB] text-[#1B4332]"
+                          }`}
+                        >
+                          {isLocked && (
+                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          <span>{md.orders.status[ord.status]}</span>
+                        </span>
+                        <h3 className="mt-2 text-lg font-extrabold text-[#1B261E]">
+                          {ord.cropName} · {ord.quantityKg} kg
+                        </h3>
+                        <p className="text-xs font-semibold text-[#4C5E52]">
+                          {farmer?.fullName} · ₹{ord.agreedPricePerKg}/kg
+                        </p>
+                      </div>
+
+                      <div className="text-right">
+                        <div className="text-xl font-extrabold text-[#1B4332]">
+                          ₹
+                          {(
+                            ord.totalAmount + (ord.transportFare ?? 0)
+                          ).toLocaleString("en-IN")}
+                        </div>
+                        {(isLocked || isReady) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedListing(null);
+                              setActiveOrderId(ord.id);
+                              setFlowStep(3);
+                            }}
+                            className={`mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold cursor-pointer ${
+                              isLocked
+                                ? "bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]"
+                                : "bg-[#1B4332] text-[#FAF7F0] hover:bg-[#245741]"
+                            }`}
+                          >
+                            {isLocked ? (
+                              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <CreditCard
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>{md.orders.resumePayBtn}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Live Order Tracking Stepper */}
+                    {isPaidOrMore && (
+                      <div className="grid grid-cols-2 gap-2 text-center text-xs font-extrabold sm:grid-cols-4">
+                        {[
+                          { idx: 1, label: md.orders.tracking.placed },
+                          { idx: 2, label: md.orders.tracking.packed },
+                          { idx: 3, label: md.orders.tracking.inTransit },
+                          { idx: 4, label: md.orders.tracking.delivered },
+                        ].map((stage) => (
+                          <div
+                            key={stage.idx}
+                            className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2 ${
+                              stageIdx >= stage.idx
+                                ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
+                                : "border-[#DFD7C4] bg-white text-[#4C5E52]"
+                            }`}
+                          >
+                            <Package className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{stage.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

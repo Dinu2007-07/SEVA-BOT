@@ -1,0 +1,547 @@
+{
+  "brand": {
+    "name": "Seva Bot",
+    "byline": "by GreenTech Innovations",
+    "tagline": "Connected Agri-Tech Ecosystem for Farmers, Logistics, Markets & Governance"
+  },
+  "common": {
+    "selectLanguage": "Language",
+    "pwaReady": "Mobile-First PWA",
+    "onlinePaymentsOnly": "Online Payment Only",
+    "multilingual": "Tamil · English · Hindi",
+    "backToHome": "All Roles",
+    "step1Notice": "Step 2 Auth Active — Dashboard features unlock next",
+    "plannedAuth": "Planned Sign-In & Verification",
+    "plannedModules": "Upcoming Dashboard Modules",
+    "quickSwitch": "Switch Role Preview",
+    "openDashboard": "Open Dashboard",
+    "logout": "Logout",
+    "verifiedBadge": "Verified Badge",
+    "pendingBadge": "Pending Verification",
+    "rejectedBadge": "Verification Rejected",
+    "demoHelperTitle": "Demo Quick Test",
+    "demoOtpHint": "Simulated OTP code:",
+    "resetDemo": "Reset Demo Data",
+    "simulateAdminApprove": "Simulate Admin Approval (Preview Unlocked)",
+    "goToAdmin": "Review in Admin Tower"
+  },
+  "authErrors": {
+    "invalid_phone": "Enter a valid 10-digit mobile number.",
+    "invalid_aadhaar": "Enter a valid 12-digit Aadhaar number.",
+    "invalid_otp": "Incorrect OTP. Use 123456 for demo testing.",
+    "required_fields": "Please fill in all required details.",
+    "phone_already_registered": "This phone number is already registered. Please use Returning Login.",
+    "account_not_found": "No account found with this phone number. Please Sign Up first.",
+    "invalid_govt_domain": "Only official .gov.in or .nic.in email addresses are allowed.",
+    "govt_email_not_allowlisted": "This official email is not on the Government allowlist.",
+    "govt_email_duplicate": "This official email is already on the allowlist.",
+    "pin_locked": "Too many wrong PIN attempts. Locked for {minutes} min.",
+    "invalid_pin": "Incorrect 4-digit PIN. {attempts} attempts remaining.",
+    "invalid_admin_credentials": "Invalid Super-Admin ID/Email, Password, or Security PIN.",
+    "invalid_pickup_otp": "Incorrect 4-digit Farmer Pickup OTP. Please check with the Farmer."
+  },
+  "auth": {
+    "sendOtp": "Get OTP",
+    "resendOtp": "Resend OTP",
+    "verifyOtp": "Verify OTP",
+    "otpLabel": "6-Digit OTP",
+    "otpSentBanner": "OTP sent! Demo code: 123456",
+    "otpVerifiedBanner": "OTP Verified",
+    "phoneLabel": "Phone Number",
+    "phonePlaceholder": "10-digit mobile number",
+    "signUpTab": "New Sign-Up",
+    "loginTab": "Returning Login",
+    "continueBtn": "Continue",
+    "submitBtn": "Submit",
+    "backBtn": "Back",
+    "farmer": {
+      "newFarmerBtn": "New Farmer",
+      "returningFarmerBtn": "Already Registered",
+      "step1Badge": "Step 1 of 2 · Phone & Aadhaar",
+      "step2Badge": "Step 2 of 2 · Bank & Land Patta",
+      "fullNameLabel": "Farmer Name",
+      "aadhaarLabel": "Aadhaar Number (12 Digits)",
+      "panLabel": "PAN Number",
+      "bankAccLabel": "Bank Account Number",
+      "holderNameLabel": "Account Holder Name",
+      "bankNameLabel": "Bank Name",
+      "bankBranchLabel": "Bank Branch",
+      "cityLabel": "City / Town",
+      "stateLabel": "State",
+      "countryLabel": "Country",
+      "pattaLabel": "Patta Details (Patta & Survey No.)",
+      "submitKycBtn": "Submit for Verification",
+      "loginBtn": "Enter Farm Home",
+      "pendingTitle": "Verification in Progress (6–12 Hours)",
+      "pendingDesc": "Your Aadhaar, Bank & Patta details are submitted. Dashboard features stay safely locked until Admin grants your Verified Farmer Badge.",
+      "lockedPill": "Features Locked Until Verified",
+      "verifiedWelcome": "Welcome back",
+      "verifiedFarmerBadge": "Verified Farmer Badge",
+      "landSnapshot": "Land Overview",
+      "acresUnit": "Acres",
+      "centsUnit": "Cents",
+      "inUseLabel": "Currently in Use"
+    },
+    "government": {
+      "noPublicSignup": "Authorized Govt Officials Only · No Public Sign-Up",
+      "emailLabel": "Official Govt Email (.gov.in / .nic.in)",
+      "emailPlaceholder": "collector@tn.gov.in",
+      "checkEmailBtn": "Verify Official Email",
+      "newDeviceNotice": "New device detected. Verify your Email OTP first.",
+      "trustedDeviceNotice": "Trusted device recognized. Enter your 4-digit Security PIN.",
+      "emailOtpLabel": "Email OTP",
+      "pinLabel": "4-Digit Security PIN",
+      "pinSubmitBtn": "Unlock Executive Dashboard",
+      "unlockDemoPin": "Demo: Clear PIN Lock",
+      "unifiedBadge": "Unified Executive UI · Full State Dataset"
+    },
+    "transporters": {
+      "fullNameLabel": "Driver / Fleet Name",
+      "dlLabel": "Driving License Number",
+      "rcLabel": "Vehicle RC Number",
+      "vehicleTypeLabel": "Vehicle Type",
+      "capacityLabel": "Capacity (kg)",
+      "insuranceLabel": "Insurance Policy Number",
+      "bankUpiLabel": "Bank Account or UPI ID",
+      "submitBtn": "Register Vehicle",
+      "loginBtn": "Login with OTP",
+      "pendingTitle": "Vehicle Verification Pending",
+      "pendingDesc": "Admin is checking your Driving License, RC, and Insurance. Trip requests unlock once Verified Transporter Badge is approved.",
+      "verifiedBadge": "Verified Transporter Badge"
+    },
+    "marketers": {
+      "businessNameLabel": "Name / Business Name",
+      "categoryLabel": "Buyer Category",
+      "aadhaarPanLabel": "Aadhaar or PAN Number",
+      "addressLabel": "Delivery Address",
+      "gstLabel": "GST / Trade License (Optional)",
+      "submitBtn": "Complete Sign-Up",
+      "loginBtn": "Login with OTP",
+      "pendingTitle": "Buyer Verification Pending",
+      "pendingDesc": "Your business profile is under review. Direct crop orders unlock once Admin grants your Verified Marketer Badge.",
+      "verifiedBadge": "Verified Marketer Badge",
+      "categories": {
+        "maligai_kadai": "Maligai Kadai",
+        "supermarket": "Supermarket",
+        "hotel_restaurant": "Hotel / Restaurant",
+        "hostel": "Hostel",
+        "contractor": "Contractor",
+        "wholesale": "Wholesale",
+        "other": "Other"
+      }
+    },
+    "admin": {
+      "restrictedNotice": "Restricted Control Tower · Super-Admin Access Only",
+      "identifierLabel": "Super-Admin Email or ID",
+      "passwordLabel": "Password",
+      "pinLabel": "Security PIN",
+      "loginBtn": "Enter Control Tower",
+      "controlBadge": "Super-Admin · All-Dashboard Override"
+    }
+  },
+  "adminDashboard": {
+    "viewAnyLabel": "View Any Dashboard",
+    "controlTowerOption": "Admin Control Tower",
+    "tabs": {
+      "verification": "Verification Requests",
+      "ratesPayments": "KM Rates & Payments",
+      "safetyReports": "Safety, Reports & Inspector"
+    },
+    "filters": {
+      "farmers": "Farmers (6–12 hr SLA)",
+      "transporters": "Transporters",
+      "marketers": "Marketers",
+      "govtEmails": "Govt Emails"
+    },
+    "actions": {
+      "verifyBadge": "Verify & Give Badge",
+      "reject": "Reject",
+      "confirmReject": "Confirm Reject",
+      "cancel": "Cancel",
+      "reasonPlaceholder": "Enter short rejection reason...",
+      "addGovtEmail": "Add Official Govt Email",
+      "remove": "Remove",
+      "saveRate": "Save Rate",
+      "saved": "Saved",
+      "clearSos": "Acknowledge / Clear SOS",
+      "acknowledge": "Acknowledge Alert",
+      "callUser": "Call User",
+      "emailUser": "Email User",
+      "markResolved": "Mark Resolved",
+      "resolvedBadge": "Resolved",
+      "openRoute": "Open Full Route"
+    },
+    "labels": {
+      "status": "Status",
+      "aadhaar": "Aadhaar",
+      "pan": "PAN",
+      "bank": "Bank Details",
+      "location": "Location",
+      "patta": "Patta Details",
+      "license": "Driving License",
+      "rc": "Vehicle RC",
+      "vehicle": "Vehicle & Capacity",
+      "insurance": "Insurance",
+      "bankUpi": "Bank / UPI",
+      "category": "Buyer Category",
+      "address": "Delivery Address",
+      "gst": "GST / Trade License",
+      "optionalNone": "Not provided",
+      "rejectionReason": "Rejection Reason",
+      "officialName": "Official Name",
+      "designation": "Designation",
+      "district": "District",
+      "govtEmail": "Govt Email (.gov.in / .nic.in)",
+      "govtPin": "4-Digit PIN",
+      "kmRatesTitle": "Vehicle-Wise KM Rate Settings",
+      "kmRatesDesc": "Used by Farmer, Marketer & Transporter fare estimates.",
+      "baseFare": "Base Fare (₹)",
+      "ratePerKm": "Rate per KM (₹/km)",
+      "aiSubsTitle": "Farmer Paid AI Subscriptions",
+      "paymentsTitle": "Online Payment & Payout Logs (Razorpay UPI / Card / NetBanking)",
+      "sosTitle": "Live Transporter SOS Safety Alerts",
+      "noSos": "No active SOS alerts right now.",
+      "overproductionTitle": "Crop Overproduction Alerts",
+      "reportsTitle": "User Reports & Support Tickets",
+      "inspectorTitle": "Cross-Dashboard Read & Override Inspector",
+      "inspectorDesc": "Inspect live records across Farmer, Government, Transporters, and Marketers."
+    }
+  },
+  "farmerDashboard": {
+    "tabs": {
+      "home": "Home",
+      "aiHelp": "AI Help",
+      "transport": "Transport",
+      "settings": "Settings"
+    },
+    "home": {
+      "editLand": "Edit Land Details",
+      "saveLand": "Save Land",
+      "cancel": "Cancel",
+      "districtLabel": "District",
+      "totalAcresLabel": "Total Acres",
+      "centsLabel": "Cents (0–99)",
+      "landInUseLabel": "Land in Use (Acres)",
+      "cropsLabel": "Main Crops (comma separated)",
+      "marketTitle": "Today's Mandi Prices",
+      "marketMatched": "Matched to your land & crops",
+      "perKg": "/ kg",
+      "sellTitle": "Sell Crop",
+      "cropNameLabel": "Crop / Vegetable",
+      "cropPlaceholder": "e.g. Ponni Paddy, Banana, Tomato",
+      "qtyLabel": "Quantity (kg)",
+      "priceLabel": "Expected Price (₹ / kg)",
+      "transportAvailableLabel": "Transport Available?",
+      "yes": "Yes",
+      "no": "No",
+      "postCropBtn": "Post Crop to Market",
+      "cropPostedToast": "Crop listed for verified Marketers!",
+      "myListingsTitle": "Your Active Listings",
+      "requestsTitle": "Marketer Transport Requests",
+      "noRequests": "No pending transport requests right now.",
+      "buyerLabel": "Buyer",
+      "currentPrice": "Current",
+      "newPriceLabel": "New Price (₹/kg) incl. transport",
+      "acceptUpdateBtn": "Accept & Unlock Payment",
+      "unlockedToast": "Price updated! Marketer payment is now unlocked."
+    },
+    "ai": {
+      "freeBadge": "FREE",
+      "paidBadge": "PAID",
+      "cropTopic": "Crop Recommendation",
+      "marketTopic": "Market & Weather",
+      "profitTopic": "Profit Optimization",
+      "listenBtn": "Listen",
+      "stopListenBtn": "Stop",
+      "voiceBtn": "Voice",
+      "listeningBtn": "Listening...",
+      "voiceUnsupported": "Voice mic is not supported in this browser; please type below.",
+      "inputPlaceholder": "Ask a follow-up question...",
+      "sendBtn": "Ask",
+      "upgradeTitle": "Unlock Paid AI Advisory",
+      "upgradeDesc": "Activate instant access via Online Payment (UPI / Card / NetBanking).",
+      "unlockPlanBtn": "Pay ₹{price} & Unlock",
+      "activePlanTag": "Plan Active"
+    },
+    "transport": {
+      "title": "Book Farm Transport",
+      "pickupLabel": "Pickup (Farm)",
+      "dropLabel": "Drop (Mandi / Market)",
+      "vehicleLabel": "Vehicle Type",
+      "cropLabel": "Crop Name",
+      "weightLabel": "Weight (kg)",
+      "distanceLabel": "Distance (km)",
+      "estimateLabel": "Estimated Fare",
+      "paymentLabel": "Online Payment Method",
+      "bookBtn": "Pay & Book Transport",
+      "activeTripsTitle": "Live Farm Trips & Pickup OTP",
+      "noTrips": "No active farm trips yet.",
+      "pickupOtpLabel": "Farmer Pickup OTP",
+      "bookedToast": "Transport booked! Share the 4-digit OTP with your driver."
+    },
+    "settings": {
+      "languageTitle": "App Language",
+      "notificationsTitle": "Alerts & Notifications",
+      "notificationsDesc": "Receive price alerts, buyer requests & transport updates.",
+      "enabled": "ON",
+      "disabled": "OFF",
+      "subscriptionsTitle": "AI Subscriptions",
+      "noSubscriptions": "Free plan active (Crop Recommendation).",
+      "reportTitle": "Report an Issue",
+      "issueTitleLabel": "Issue Title",
+      "issueDescLabel": "Details",
+      "submitReportBtn": "Send Report to Admin",
+      "reportSentToast": "Report sent to Admin Control Tower!"
+    }
+  },
+  "transporterDashboard": {
+    "onlineLabel": "Online · Accepting Trips",
+    "offlineLabel": "Offline · Shift Paused",
+    "goOnlinePrompt": "Switch Online above to start accepting live farm-to-market trip requests.",
+    "tabs": {
+      "requests": "Live Requests",
+      "activeTrip": "Active Trip",
+      "earnings": "Earnings & History"
+    },
+    "requests": {
+      "empty": "No incoming trip requests right now.",
+      "pickupLabel": "Pickup",
+      "dropLabel": "Drop",
+      "kmFareLabel": "Admin KM Fare",
+      "acceptBtn": "Accept Trip",
+      "declineBtn": "Decline"
+    },
+    "active": {
+      "empty": "No active trip right now. Accept a request from Live Requests.",
+      "steps": {
+        "arriving": "Arriving",
+        "otp": "Farmer Pickup OTP",
+        "inTransit": "In Transit",
+        "delivered": "Delivered"
+      },
+      "enterOtpLabel": "Enter 4-Digit Farmer Pickup OTP",
+      "otpDemoHint": "Demo Pickup OTP for this trip:",
+      "verifyOtpBtn": "Verify OTP & Start Transit",
+      "markDeliveredBtn": "Mark Delivered",
+      "sosBtn": "SOS Safety Alert",
+      "sosActiveBanner": "SOS ALERT LIVE — Admin Control Tower notified!"
+    },
+    "earnings": {
+      "totalTrips": "Completed Trips",
+      "totalKm": "KM Covered",
+      "totalWallet": "Online Wallet",
+      "walletNote": "Online Payment Only (UPI / Bank Settlement)",
+      "historyTitle": "Completed Trip History",
+      "empty": "No completed trips yet."
+    }
+  },
+  "marketerDashboard": {
+    "tabs": {
+      "marketplace": "Crop Marketplace",
+      "orders": "My Orders & Tracking"
+    },
+    "filters": {
+      "searchPlaceholder": "Search crop or vegetable...",
+      "allDistricts": "All Districts",
+      "maxPriceLabel": "Max Price (₹/kg)"
+    },
+    "marketplace": {
+      "verifiedFarmer": "Verified Farmer",
+      "availableQty": "Available",
+      "transportYes": "Transport Available",
+      "transportNo": "Transport Needed",
+      "orderBtn": "Click Order",
+      "empty": "No verified farmer crops match your filters."
+    },
+    "orderFlow": {
+      "title": "3-Step Crop Order",
+      "step1": "1. Quantity",
+      "step2": "2. Transport",
+      "step3": "3. Confirm & Pay",
+      "qtyLabel": "Order Quantity (kg)",
+      "cropSubtotal": "Crop Value",
+      "nextBtn": "Continue to Transport",
+      "farmerTransportReady": "Farmer provides transport! You can proceed straight to Online Payment.",
+      "skipToPayBtn": "Skip to Step 3: Payment",
+      "chooseOptionLabel": "Choose Transport Option",
+      "bookSevaBotTitle": "Book Seva Bot Transporter",
+      "bookSevaBotDesc": "Standard Admin KM-wise fare with live pickup OTP tracking.",
+      "requestFarmerTitle": "Send Transport Request to Farmer",
+      "requestFarmerDesc": "Order stays Pending & Payment stays locked until Farmer accepts and updates price.",
+      "vehicleLabel": "Vehicle Type",
+      "distanceLabel": "Estimated Distance (km)",
+      "deliveryLabel": "Delivery Address",
+      "transportFare": "Transport Fare",
+      "sendFarmerReqBtn": "Send Transport Request to Farmer",
+      "proceedPayBtn": "Proceed to Step 3: Payment",
+      "lockedTitle": "Step 3 Payment Locked (Pending Farmer Price)",
+      "lockedDesc": "Waiting for Farmer to accept transport and update product value on the Farmer Dashboard.",
+      "paymentMethodLabel": "Online Payment Only (Razorpay)",
+      "grandTotalLabel": "Total Payable",
+      "confirmPayBtn": "Confirm Order & Pay Online",
+      "paidToast": "Payment successful! Live Order Tracking is now active.",
+      "closeBtn": "Close"
+    },
+    "orders": {
+      "empty": "No orders placed yet.",
+      "resumePayBtn": "Complete Payment",
+      "status": {
+        "pending_farmer_price": "Pending Farmer Price (Payment Locked)",
+        "ready_for_payment": "Ready for Payment",
+        "paid": "Paid · Preparing",
+        "in_transit": "In Transit",
+        "delivered": "Delivered"
+      },
+      "tracking": {
+        "placed": "Placed",
+        "packed": "Packed",
+        "inTransit": "In Transit",
+        "delivered": "Delivered"
+      }
+    }
+  },
+  "govtDashboard": {
+    "unifiedNotice": "Unified Executive View · Identical live dataset across FPO, Collector, IAS/IPS & CM",
+    "districtFilterLabel": "Filter by District",
+    "allDistricts": "All Districts",
+    "kpis": {
+      "farmersTitle": "Total Registered Farmers",
+      "verifiedShort": "Verified",
+      "pendingShort": "Pending",
+      "landTitle": "Total vs. Active Land",
+      "inUseShort": "in use",
+      "leastCultivatedTitle": "Uncultivated Land %",
+      "leastCultivatedSub": "Underutilized arable area",
+      "overproductionTitle": "Overproduction Alerts",
+      "activeAlertsShort": "Active red alerts"
+    },
+    "sections": {
+      "districtAnalyticsTitle": "District-Wise Farmers & Active Cultivation",
+      "farmersCount": "Farmers",
+      "activeLandPct": "Active Land",
+      "demandVsAlertsTitle": "High-Demand Crops vs. Overproduction Alerts",
+      "highDemandTitle": "High-Demand Crops & Vegetables",
+      "orderedVolume": "Marketer Orders",
+      "marketTrend": "Mandi Trend",
+      "overproductionAlertsTitle": "Overproduction Red Alerts",
+      "noAlerts": "No active overproduction alerts for this filter.",
+      "surplusTag": "Surplus",
+      "acknowledgedTag": "Acknowledged by Admin",
+      "leastCultivatedReportTitle": "Least Cultivated Lands Report",
+      "leastCultivatedReportDesc": "Sorted by lowest active cultivation % to prioritize irrigation & subsidy schemes.",
+      "farmerCol": "Farmer & District",
+      "totalLandCol": "Total Land",
+      "activeLandCol": "In Use",
+      "idleLandCol": "Uncultivated",
+      "utilizationCol": "Cultivation %",
+      "cropsCol": "Primary Crops",
+      "priorityLow": "Priority Intervention",
+      "reportIssueTitle": "Report an Issue to Control Tower",
+      "issueTitleLabel": "Issue Title",
+      "issueDescLabel": "Details for Admin",
+      "submitReportBtn": "Submit Official Report",
+      "reportSentToast": "Official report sent to Admin Control Tower!"
+    }
+  },
+  "landing": {
+    "heroEyebrow": "GreenTech Innovations · Smart Agriculture Platform",
+    "heroTitle": "One Simple Platform From Farm to Market",
+    "heroSubtitle": "Choose your role below to enter Seva Bot. Designed for effortless mobile access with big-icon farmer simplicity, live transport tracking, verified procurement, and unified governance.",
+    "chooseRoleTitle": "Select Your Role",
+    "chooseRoleSubtitle": "Tap a card to sign in or explore the dedicated dashboard",
+    "footerNote": "Seva Bot by GreenTech Innovations · Built for Tamil, English & Hindi communities"
+  },
+  "roles": {
+    "farmer": {
+      "title": "Farmer",
+      "badge": "Voice-First & Simple",
+      "shortTag": "Grow & Sell",
+      "description": "Manage land, check daily market prices, sell crops, get AI crop help, and book farm transport.",
+      "authSummary": "New Sign-Up: 2-step Phone + Aadhaar OTP & Bank/Patta KYC (6–12 hr verification). Returning: Phone + OTP.",
+      "highlights": [
+        "Home, AI Help, Transport & Settings",
+        "Voice Mic & Audio Playback",
+        "Verified Farmer Badge"
+      ],
+      "modules": [
+        "Profile Card with Editable Land in Use & Daily Market Price",
+        "Sell Crop Card with Transport Available (Yes/No) Toggle",
+        "Marketer Transport Request Acceptance & Price Update",
+        "AI Help: Free Crop Advice, Paid Market/Weather & Profit Chat",
+        "Uber/Ola-Style Pickup & Drop Farm Transport Booking"
+      ]
+    },
+    "government": {
+      "title": "Government",
+      "badge": "Unified Executive UI",
+      "shortTag": "Monitor & Plan",
+      "description": "District-wide crop intelligence, cultivated land metrics, and overproduction alerts for officials.",
+      "authSummary": "Official .gov.in / .nic.in Email + OTP + 4-digit Security PIN (no public sign-up).",
+      "highlights": [
+        "FPO, Collector, IAS/IPS & CM View",
+        "District-Wise Crop Analytics",
+        "Overproduction Red Alerts"
+      ],
+      "modules": [
+        "Total Registered Farmers & Active Agricultural Land Overview",
+        "District-Wise Filters & High-Demand vs. Overproduction Alerts",
+        "Least Cultivated Lands Report for Policy Intervention",
+        "Unified Real-Time Dataset Across All Official Tiers"
+      ]
+    },
+    "transporters": {
+      "title": "Transporters",
+      "badge": "Live Logistics UI",
+      "shortTag": "Move Harvest",
+      "description": "Go online for farm-to-market trip requests, verify pickup OTPs, and track KM-wise earnings.",
+      "authSummary": "Phone + OTP with Driving License, Vehicle RC, Insurance & Bank/UPI -> Admin Verified Badge.",
+      "highlights": [
+        "Online / Offline Shift Toggle",
+        "4-Digit Farmer Pickup OTP",
+        "Live SOS Safety Button"
+      ],
+      "modules": [
+        "Live Trip Requests with Pickup, Drop, Crop Weight & KM Fare",
+        "Active Trip Stepper: Arriving -> OTP -> In Transit -> Delivered",
+        "One-Tap Live SOS Safety Alert to Control Tower",
+        "Online Payment Only Wallet & KM Earnings History"
+      ]
+    },
+    "marketers": {
+      "title": "Marketers",
+      "badge": "3-Step Procurement",
+      "shortTag": "Buy Direct",
+      "description": "Source verified farmer produce, arrange transport, and complete secure online payments.",
+      "authSummary": "Business Sign-Up (Maligai Kadai, Hotel, Supermarket, Wholesale) + OTP + Aadhaar/PAN -> Verified Badge.",
+      "highlights": [
+        "Verified Farmer Crop Catalog",
+        "Flexible Transport Request",
+        "Online Payment & Order Tracking"
+      ],
+      "modules": [
+        "Step 1: Browse Verified Crops, Quantity, District & Farmer Price",
+        "Step 2: Book Seva Bot Transporter or Request Farmer Transport",
+        "Step 3: Confirm Order & Pay Online (Razorpay UPI / Card / NetBanking)",
+        "Live Order Tracking from Farm Pickup to Delivery"
+      ]
+    },
+    "admin": {
+      "title": "Admin",
+      "badge": "Control Tower",
+      "shortTag": "Verify & Govern",
+      "description": "Approve verifications, configure vehicle KM rates, resolve SOS/reports, and oversee all dashboards.",
+      "authSummary": "Super-Admin Email/ID + Password + Security PIN (no public sign-up).",
+      "highlights": [
+        "6–12 hr Farmer & KYC Approvals",
+        "KM Rate & Payment Controls",
+        "All-Dashboard Override Access"
+      ],
+      "modules": [
+        "Verification Queue: Farmers, Transporters, Marketers & Govt Emails",
+        "Vehicle-Wise KM Rate Settings, AI Plans & Online Payment Logs",
+        "Live SOS & Overproduction Alerts with 1-Click Call & Email",
+        "Full Read/Override Access Across All 4 Role Dashboards"
+      ]
+    }
+  }
+}

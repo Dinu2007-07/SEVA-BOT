@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f4efe4;
+  --bg-card: #faf7f0;
+  --bg-card-hover: #fffdf8;
+  --bg-subtle: #ebe3d2;
+  --forest-950: #0f291e;
+  --forest-900: #1b4332;
+  --forest-800: #245741;
+  --leaf-600: #2d6a4f;
+  --leaf-500: #40916c;
+  --leaf-400: #52b788;
+  --leaf-100: #e5f3eb;
+  --ink-primary: #1b261e;
+  --ink-secondary: #4c5e52;
+  --border-warm: #dfd7c4;
+  --harvest-amber: #b45309;
+  --harvest-bg: #fef3c7;
+  --terracotta: #b91c1c;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-card: var(--bg-card);
+  --color-forest: var(--forest-900);
+  --color-forest-deep: var(--forest-950);
+  --color-leaf: var(--leaf-500);
+  --color-leaf-soft: var(--leaf-100);
+  --color-ink: var(--ink-primary);
+  --color-ink-muted: var(--ink-secondary);
+  --color-warm-border: var(--border-warm);
+  --font-sans: "Nirmala UI", "Noto Sans Tamil", "Noto Sans Devanagari", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(82, 183, 136, 0.14), transparent 36%),
+    radial-gradient(circle at 88% 4%, rgba(27, 67, 50, 0.08), transparent 32%);
+}
