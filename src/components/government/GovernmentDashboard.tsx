@@ -105,6 +105,12 @@ export function GovernmentDashboard({ official }: { official: GovtOfficial }) {
       return { district, farmerCount, total, active, pct };
     });
 
+  const activeDistrictsCount = districtStats.filter((d) => d.active > 0).length;
+  const activeNetworkCoveragePct =
+    filteredFarmers.length > 0
+      ? Math.round((verifiedFarmersCount / filteredFarmers.length) * 100)
+      : 0;
+
   // High-Demand Crops & Vegetables combining marketerOrders + rising mandi prices
   const demandMap = new Map<
     string,
@@ -309,11 +315,29 @@ export function GovernmentDashboard({ official }: { official: GovtOfficial }) {
           </div>
         </section>
 
-        {/* 2. District-Wise Analytics */}
+        {/* 2. District-Wise Analytics + Active Network Coverage (%) */}
         <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 text-base font-extrabold text-[#1B261E]">
-            <MapPin className="h-5 w-5 text-[#40916C]" aria-hidden="true" />
-            <h2>{gd.sections.districtAnalyticsTitle}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-base font-extrabold text-[#1B261E]">
+              <MapPin className="h-5 w-5 text-[#40916C]" aria-hidden="true" />
+              <h2>{gd.sections.districtAnalyticsTitle}</h2>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] px-4 py-2.5">
+              <div>
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#1B4332]">
+                  {gd.sections.networkCoverageTitle}
+                </div>
+                <div className="text-xs font-semibold text-[#2D6A4F]">
+                  {verifiedFarmersCount}/{filteredFarmers.length}{" "}
+                  {gd.sections.sampleVerifiedNodes} · {activeDistrictsCount}{" "}
+                  {gd.sections.activeDistrictsLabel}
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold text-[#1B4332]">
+                {activeNetworkCoveragePct}%
+              </div>
+            </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">

@@ -9,6 +9,7 @@ import {
   Navigation,
   Truck,
 } from "lucide-react";
+import { computeTripFare } from "@/lib/compliance";
 import { useTranslation } from "@/lib/i18n";
 import { MANDI_DROP_OPTIONS } from "@/lib/seedData";
 import { useStore } from "@/lib/store";
@@ -44,9 +45,8 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
   const selectedRate =
     state.kmRates.find((r) => r.vehicleType === vehicleType) ?? state.kmRates[0];
   const numericKm = Math.max(1, Number(kmDistance) || 1);
-  const estimatedFare = selectedRate
-    ? selectedRate.baseFare + numericKm * selectedRate.ratePerKm
-    : 200 + numericKm * 24;
+  const basePickupCharge = selectedRate?.baseFare ?? 200;
+  const estimatedFare = computeTripFare(selectedRate, numericKm);
 
   const myTrips = state.transportTrips.filter(
     (trip) => trip.farmerId === farmer.id
@@ -71,6 +71,7 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
       weightKg: Number(weightKg) || 500,
       vehicleType,
       kmDistance: numericKm,
+      basePickupCharge,
       fare: estimatedFare,
       paymentMethod: payMethod,
     });
@@ -212,7 +213,8 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
                 {ft.estimateLabel}
               </div>
               <div className="text-xs text-[#4C5E52]">
-                {vehicleType} · {numericKm} km
+                {vehicleType} · Base Pickup ₹{basePickupCharge} + {numericKm} km
+                × ₹{selectedRate?.ratePerKm ?? 24}/km
               </div>
             </div>
             <div className="text-3xl font-extrabold text-[#1B4332]">

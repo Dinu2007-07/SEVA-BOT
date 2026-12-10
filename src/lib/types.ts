@@ -14,7 +14,14 @@ export type MarketerOrderStatus =
   | "ready_for_payment"
   | "paid"
   | "in_transit"
-  | "delivered";
+  | "delivered"
+  | "cancelled_by_farmer";
+
+export type EscrowStatus =
+  | "not_funded"
+  | "escrow_hold"
+  | "released"
+  | "refunded_with_penalty";
 
 export type TripStatus =
   | "requested"
@@ -28,7 +35,9 @@ export interface FarmerAccount {
   id: string;
   fullName: string;
   phone: string;
+  /** Masked Aadhaar (XXXX-XXXX-1234) only — UIDAI / DPDP compliant */
   aadhaarNumber: string;
+  aadhaarRefId: string;
   panNumber: string;
   bankAccountNumber: string;
   accountHolderName: string;
@@ -63,6 +72,9 @@ export interface CropListing {
   expectedPricePerKg: number;
   district: string;
   transportAvailable: boolean;
+  expiresAt: string;
+  isOfflineSaleLocked?: boolean;
+  lockedOrderId?: string;
   isActive: boolean;
 }
 
@@ -101,7 +113,9 @@ export interface MarketerAccount {
   businessName: string;
   buyerCategory: BuyerCategory;
   phone: string;
+  /** Masked Aadhaar (XXXX-XXXX-1234) or PAN — UIDAI / DPDP compliant */
   aadhaarOrPan: string;
+  kycRefId: string;
   deliveryAddress: string;
   gstOrTradeLicense?: string;
   verificationStatus: VerificationStatus;
@@ -136,12 +150,22 @@ export interface MarketerOrder {
   deliveryAddress?: string;
   paymentMethod?: "UPI" | "Card" | "NetBanking";
   status: MarketerOrderStatus;
+  escrowStatus?: EscrowStatus;
+  transporterQualityChecked?: boolean;
+  deliveryPhotoRef?: string;
+  buyerDeliveryVerified?: boolean;
+  escrowReleasedAt?: string;
+  penaltyAmount?: number;
+  transporterPenaltyShare?: number;
+  adminPenaltyShare?: number;
+  cancelledAt?: string;
   createdAt: string;
 }
 
 export interface TransportTrip {
   id: string;
   orderId?: string;
+  poolId?: string;
   farmerId: string;
   transporterId?: string;
   vehicleType?: string;
@@ -150,8 +174,11 @@ export interface TransportTrip {
   cropName: string;
   weightKg: number;
   kmDistance: number;
+  basePickupCharge?: number;
   fare: number;
   pickupOtp: string;
+  qualityCheckPassed?: boolean;
+  deliveryPhotoRef?: string;
   status: TripStatus;
   declinedByIds?: string[];
   sosAlert: boolean;
@@ -175,6 +202,7 @@ export interface KmRate {
   id: string;
   vehicleType: string;
   capacityLabel: string;
+  /** Admin-configured Base Pickup Charge (₹) */
   baseFare: number;
   ratePerKm: number;
 }
@@ -194,13 +222,24 @@ export interface FarmerAiSubscription {
 export interface OnlinePaymentLog {
   id: string;
   referenceId: string;
+  orderId?: string;
   payerName: string;
   payerRole: "farmer" | "marketer";
   purpose: string;
   amountInr: number;
   method: "UPI" | "Card" | "NetBanking";
   payoutTo: string;
-  status: "captured" | "settled";
+  status: "captured" | "escrow_hold" | "settled" | "penalty_split";
+  createdAt: string;
+}
+
+export interface SmsNotification {
+  id: string;
+  recipientRole: "marketer" | "farmer" | "transporter";
+  recipientPhone: string;
+  recipientName: string;
+  orderId?: string;
+  message: string;
   createdAt: string;
 }
 
@@ -247,6 +286,7 @@ export interface SevaBotState {
   kmRates: KmRate[];
   aiSubscriptions: FarmerAiSubscription[];
   paymentLogs: OnlinePaymentLog[];
+  smsNotifications: SmsNotification[];
   overproductionAlerts: OverproductionAlert[];
   userReports: UserReport[];
   sessions: RoleSessions;

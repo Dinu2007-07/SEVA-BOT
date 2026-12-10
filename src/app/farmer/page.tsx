@@ -19,6 +19,7 @@ import {
   PhoneOtpField,
 } from "@/components/auth/AuthPrimitives";
 import { FarmerDashboard } from "@/components/farmer/FarmerDashboard";
+import { maskAadhaarNumber } from "@/lib/compliance";
 import { useTranslation } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 
@@ -246,6 +247,12 @@ export default function FarmerAuthPage() {
                   placeholder="123456789012"
                   className={bigInputCls}
                 />
+                <p className="mt-1.5 text-xs font-semibold text-[#2D6A4F]">
+                  {f.aadhaarMaskNotice}
+                  {aadhaarNumber.length === 12
+                    ? ` → ${maskAadhaarNumber(aadhaarNumber)}`
+                    : ""}
+                </p>
               </div>
 
               <button

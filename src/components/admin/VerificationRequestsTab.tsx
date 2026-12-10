@@ -283,6 +283,9 @@ export function VerificationRequestsTab() {
                   <dd className="mt-0.5 font-semibold text-[#1B261E]">
                     {farmer.aadhaarNumber}
                   </dd>
+                  <dd className="mt-0.5 text-[11px] font-bold text-[#2D6A4F]">
+                    {ad.labels.refId}: {farmer.aadhaarRefId}
+                  </dd>
                 </div>
                 <div className="rounded-xl bg-[#FAF7F0] p-3">
                   <dt className="font-bold text-[#4C5E52]">{ad.labels.pan}</dt>
@@ -419,6 +422,9 @@ export function VerificationRequestsTab() {
                   </dt>
                   <dd className="mt-0.5 font-semibold text-[#1B261E]">
                     {mk.aadhaarOrPan}
+                  </dd>
+                  <dd className="mt-0.5 text-[11px] font-bold text-[#2D6A4F]">
+                    {ad.labels.refId}: {mk.kycRefId}
                   </dd>
                 </div>
                 <div className="rounded-xl bg-[#FAF7F0] p-3">

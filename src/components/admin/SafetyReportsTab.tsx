@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Mail,
+  MessageSquare,
   Phone,
   ShieldAlert,
   TrendingUp,
@@ -139,6 +140,32 @@ export function SafetyReportsTab() {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Auto-SMS Cancellation Dispatch Logs */}
+      <section className="rounded-2xl border border-[#DFD7C4] bg-white p-5 space-y-3">
+        <div className="flex items-center gap-2 text-sm font-extrabold text-[#1B4332]">
+          <MessageSquare className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+          <h2>{ad.labels.smsLogsTitle}</h2>
+        </div>
+
+        {state.smsNotifications.length === 0 ? (
+          <p className="text-xs text-[#4C5E52]">{ad.labels.noSmsLogs}</p>
+        ) : (
+          <div className="space-y-2.5">
+            {state.smsNotifications.map((sms) => (
+              <div
+                key={sms.id}
+                className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3 text-xs text-[#1B261E]"
+              >
+                <div className="font-extrabold text-[#991B1B]">
+                  {sms.recipientName} (+91 {sms.recipientPhone})
+                </div>
+                <p className="mt-1 font-medium">{sms.message}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* User Reports Queue */}

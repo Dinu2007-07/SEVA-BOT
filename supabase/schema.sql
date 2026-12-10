@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Seva Bot by GreenTech Innovations
--- PostgreSQL / Supabase Database Schema (Step 2)
+-- PostgreSQL / Supabase Database Schema (UIDAI / DPDP + Escrow + Pooling)
 -- ============================================================================
 
 create extension if not exists "pgcrypto";
@@ -42,7 +42,18 @@ do $$ begin
     'ready_for_payment',
     'paid',
     'in_transit',
-    'delivered'
+    'delivered',
+    'cancelled_by_farmer'
+  );
+exception when duplicate_object then null;
+end $$;
+
+do $$ begin
+  create type escrow_status as enum (
+    'not_funded',
+    'escrow_hold',
+    'released',
+    'refunded_with_penalty'
   );
 exception when duplicate_object then null;
 end $$;
@@ -82,12 +93,15 @@ create index if not exists idx_profiles_phone on public.profiles (phone);
 create index if not exists idx_profiles_email on public.profiles (email);
 
 -- ----------------------------------------------------------------------------
--- 2. Farmer KYC & Patta Verification (6-12 hr Admin Approval)
+-- 2. Farmer KYC & Patta Verification (Masked UIDAI Aadhaar + Ref ID)
+--    DigiLocker & TamilNilam API ready
 -- ----------------------------------------------------------------------------
 create table if not exists public.farmer_kyc_patta (
   id uuid primary key default gen_random_uuid(),
   farmer_id uuid not null unique references public.profiles(id) on delete cascade,
-  aadhaar_number text not null unique,
+  aadhaar_masked text not null check (aadhaar_masked ~ '^XXXX-XXXX-[0-9]{4}$'),
+  aadhaar_ref_id text not null unique,
+  digilocker_txn_id text,
   pan_number text not null,
   bank_account_number text not null,
   account_holder_name text not null,
@@ -97,6 +111,7 @@ create table if not exists public.farmer_kyc_patta (
   state text not null,
   country text not null default 'India',
   patta_details text not null,
+  tamilnilam_survey_ref text,
   verification_status verification_status not null default 'pending',
   verified_badge boolean not null default false,
   submitted_at timestamptz not null default now(),
@@ -126,7 +141,7 @@ create index if not exists idx_farmer_lands_farmer on public.farmer_lands (farme
 create index if not exists idx_farmer_lands_district on public.farmer_lands (district);
 
 -- ----------------------------------------------------------------------------
--- 4. Farmer Crop Listings (Sell Crop Card)
+-- 4. Farmer Crop Listings (Auto-Expiry & Offline Sale Batch Lock)
 -- ----------------------------------------------------------------------------
 create table if not exists public.crop_listings (
   id uuid primary key default gen_random_uuid(),
@@ -136,6 +151,9 @@ create table if not exists public.crop_listings (
   expected_price_per_kg numeric(10, 2) not null check (expected_price_per_kg > 0),
   district text not null,
   transport_available boolean not null default false,
+  expires_at timestamptz not null default (now() + interval '72 hours'),
+  is_offline_sale_locked boolean not null default false,
+  locked_order_id uuid,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -143,6 +161,7 @@ create table if not exists public.crop_listings (
 
 create index if not exists idx_crop_listings_farmer on public.crop_listings (farmer_id);
 create index if not exists idx_crop_listings_district on public.crop_listings (district);
+create index if not exists idx_crop_listings_expires_at on public.crop_listings (expires_at);
 
 -- ----------------------------------------------------------------------------
 -- 5. Transporter Profiles
@@ -164,14 +183,15 @@ create table if not exists public.transporter_profiles (
 );
 
 -- ----------------------------------------------------------------------------
--- 6. Marketer Profiles
+-- 6. Marketer Profiles (Masked Aadhaar or PAN + Ref ID)
 -- ----------------------------------------------------------------------------
 create table if not exists public.marketer_profiles (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null unique references public.profiles(id) on delete cascade,
   business_name text not null,
   buyer_category buyer_category not null,
-  aadhaar_or_pan text not null,
+  aadhaar_or_pan_masked text not null,
+  kyc_ref_id text not null,
   delivery_address text not null,
   gst_or_trade_license text,
   verification_status verification_status not null default 'pending',
@@ -181,7 +201,7 @@ create table if not exists public.marketer_profiles (
 );
 
 -- ----------------------------------------------------------------------------
--- 7. Marketer Orders (3-Step Procurement + Farmer Price Lock Flow)
+-- 7. Marketer Orders (Escrow Hold, Delivery Proof, & 10% Penalty Split)
 -- ----------------------------------------------------------------------------
 create table if not exists public.marketer_orders (
   id uuid primary key default gen_random_uuid(),
@@ -194,6 +214,15 @@ create table if not exists public.marketer_orders (
   total_amount numeric(12, 2) not null check (total_amount >= 0),
   transport_mode text not null check (transport_mode in ('farmer_provided', 'sevabot_transporter', 'farmer_requested')),
   status marketer_order_status not null default 'pending_farmer_price',
+  escrow_status escrow_status not null default 'not_funded',
+  transporter_quality_checked boolean not null default false,
+  delivery_photo_ref text,
+  buyer_delivery_verified boolean not null default false,
+  escrow_released_at timestamptz,
+  penalty_amount numeric(12, 2) not null default 0,
+  transporter_penalty_share numeric(12, 2) not null default 0,
+  admin_penalty_share numeric(12, 2) not null default 0,
+  cancelled_at timestamptz,
   razorpay_order_id text,
   razorpay_payment_id text,
   paid_at timestamptz,
@@ -206,11 +235,12 @@ create index if not exists idx_marketer_orders_farmer on public.marketer_orders 
 create index if not exists idx_marketer_orders_status on public.marketer_orders (status);
 
 -- ----------------------------------------------------------------------------
--- 8. Transport Trips (Pickup OTP, KM Distance, Fare, Live SOS)
+-- 8. Transport Trips (Pooling 2-3 Pickups, Quality/Photo Proof, Pickup OTP, SOS)
 -- ----------------------------------------------------------------------------
 create table if not exists public.transport_trips (
   id uuid primary key default gen_random_uuid(),
   order_id uuid references public.marketer_orders(id) on delete set null,
+  pool_id text,
   farmer_id uuid not null references public.profiles(id) on delete restrict,
   transporter_id uuid references public.profiles(id) on delete set null,
   pickup_location text not null,
@@ -218,8 +248,11 @@ create table if not exists public.transport_trips (
   crop_name text not null,
   weight_kg numeric(10, 2) not null check (weight_kg > 0),
   km_distance numeric(8, 2) not null check (km_distance >= 0),
+  base_pickup_charge numeric(10, 2) not null default 0,
   fare numeric(10, 2) not null check (fare >= 0),
   pickup_otp char(4) not null,
+  quality_check_passed boolean not null default false,
+  delivery_photo_ref text,
   status trip_status not null default 'requested',
   sos_alert boolean not null default false,
   sos_triggered_at timestamptz,
@@ -228,6 +261,7 @@ create table if not exists public.transport_trips (
 );
 
 create index if not exists idx_transport_trips_transporter on public.transport_trips (transporter_id);
+create index if not exists idx_transport_trips_pool on public.transport_trips (pool_id);
 create index if not exists idx_transport_trips_sos on public.transport_trips (sos_alert) where sos_alert = true;
 
 -- ----------------------------------------------------------------------------
@@ -248,20 +282,20 @@ create table if not exists public.govt_allowlist (
 );
 
 -- ----------------------------------------------------------------------------
--- 10. Admin Vehicle-Wise KM Rates
+-- 10. Admin Vehicle-Wise KM Rates & Base Pickup Charges
 -- ----------------------------------------------------------------------------
 create table if not exists public.km_rates (
   id uuid primary key default gen_random_uuid(),
   vehicle_type text not null unique,
   capacity_label text not null,
-  base_fare numeric(10, 2) not null check (base_fare >= 0),
+  base_pickup_charge numeric(10, 2) not null check (base_pickup_charge >= 0),
   rate_per_km numeric(10, 2) not null check (rate_per_km > 0),
   updated_by uuid references public.profiles(id),
   updated_at timestamptz not null default now()
 );
 
 -- ----------------------------------------------------------------------------
--- 11. User Reports & Safety / Overproduction Escalations
+-- 11. User Reports, Auto-SMS Logs & Safety / Overproduction Escalations
 -- ----------------------------------------------------------------------------
 create table if not exists public.user_reports (
   id uuid primary key default gen_random_uuid(),
@@ -275,6 +309,15 @@ create table if not exists public.user_reports (
   resolved_by uuid references public.profiles(id),
   resolved_at timestamptz,
   created_at timestamptz not null default now()
+);
+
+create table if not exists public.sms_notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_role user_role not null,
+  recipient_phone text not null,
+  order_id uuid references public.marketer_orders(id) on delete set null,
+  message text not null,
+  sent_at timestamptz not null default now()
 );
 
 -- ----------------------------------------------------------------------------
@@ -291,6 +334,7 @@ alter table public.transport_trips enable row level security;
 alter table public.govt_allowlist enable row level security;
 alter table public.km_rates enable row level security;
 alter table public.user_reports enable row level security;
+alter table public.sms_notifications enable row level security;
 
 -- Helper function for checking current user role
 create or replace function public.current_user_role()
@@ -311,10 +355,10 @@ create policy "Users can update own profile"
   on public.profiles for update
   using (auth.uid() = auth_user_id or public.current_user_role() = 'admin');
 
-create policy "Verified farmer crops visible to verified marketers, govt, admin"
+create policy "Verified non-expired farmer crops visible to verified marketers, govt, admin"
   on public.crop_listings for select
   using (
-    is_active = true
+    (is_active = true and expires_at > now())
     or public.current_user_role() in ('admin', 'government')
     or farmer_id in (select id from public.profiles where auth_user_id = auth.uid())
   );

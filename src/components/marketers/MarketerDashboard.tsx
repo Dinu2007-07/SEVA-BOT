@@ -3,19 +3,23 @@
 import React, { useState } from "react";
 import {
   BadgeCheck,
+  CalendarClock,
   CheckCircle2,
   CreditCard,
   Lock,
   LogOut,
   MapPin,
+  MessageSquare,
   Package,
   Search,
+  ShieldCheck,
   ShoppingBasket,
   Sprout,
   Truck,
   X,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
+import { computeTripFare, isListingExpired } from "@/lib/compliance";
 import { useTranslation } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { CropListing, MarketerAccount } from "@/lib/types";
@@ -24,8 +28,13 @@ type MarketerTab = "marketplace" | "orders";
 
 export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
   const { t } = useTranslation();
-  const { state, createMarketerOrder, payMarketerOrder, logoutRole } =
-    useStore();
+  const {
+    state,
+    createMarketerOrder,
+    payMarketerOrder,
+    verifyMarketerDeliveryAndReleaseEscrow,
+    logoutRole,
+  } = useStore();
 
   const md = t.marketerDashboard;
   const [activeTab, setActiveTab] = useState<MarketerTab>("marketplace");
@@ -57,10 +66,15 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
   );
   const [paidToast, setPaidToast] = useState(false);
 
-  // Only verified farmer active listings
+  // Only verified farmer, active, non-expired listings
   const verifiedListings = state.cropListings.filter((crop) => {
     const farmer = state.farmers.find((f) => f.id === crop.farmerId);
-    return crop.isActive && crop.availableQuantityKg > 0 && farmer?.verifiedBadge;
+    return (
+      crop.isActive &&
+      !isListingExpired(crop.expiresAt) &&
+      crop.availableQuantityKg > 0 &&
+      farmer?.verifiedBadge
+    );
   });
 
   const districts = Array.from(
@@ -81,6 +95,10 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
   const myOrders = state.marketerOrders.filter(
     (ord) => ord.marketerId === marketer.id
   );
+  const mySmsAlerts = state.smsNotifications.filter(
+    (sms) =>
+      sms.recipientRole === "marketer" && sms.recipientPhone === marketer.phone
+  );
 
   const liveActiveOrder = activeOrderId
     ? state.marketerOrders.find((o) => o.id === activeOrderId) ?? null
@@ -89,9 +107,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
   const selectedRate =
     state.kmRates.find((r) => r.vehicleType === vehicleType) ?? state.kmRates[0];
   const numericKm = Math.max(1, Number(kmDistance) || 1);
-  const calculatedTransportFare = selectedRate
-    ? selectedRate.baseFare + numericKm * selectedRate.ratePerKm
-    : 200 + numericKm * 24;
+  const calculatedTransportFare = computeTripFare(selectedRate, numericKm);
 
   const openOrderForListing = (listing: CropListing) => {
     setSelectedListing(listing);
@@ -377,8 +393,8 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                             >
                               {state.kmRates.map((rate) => (
                                 <option key={rate.id} value={rate.vehicleType}>
-                                  {rate.vehicleType} (₹{rate.baseFare} + ₹
-                                  {rate.ratePerKm}/km)
+                                  {rate.vehicleType} (Base Pickup ₹
+                                  {rate.baseFare} + ₹{rate.ratePerKm}/km)
                                 </option>
                               ))}
                             </select>
@@ -408,7 +424,9 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                           />
                         </div>
                         <div className="flex items-center justify-between rounded-xl bg-[#E5F3EB] px-4 py-2.5 text-sm font-extrabold text-[#1B4332]">
-                          <span>{md.orderFlow.transportFare}</span>
+                          <span>
+                            {md.orderFlow.transportFare} (Base + KM)
+                          </span>
                           <span>
                             ₹{calculatedTransportFare.toLocaleString("en-IN")}
                           </span>
@@ -437,7 +455,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
               </div>
             )}
 
-            {/* Step 3: Confirm Order + Online Payment (Locked if pending_farmer_price) */}
+            {/* Step 3: Confirm Order + Escrow Online Payment */}
             {flowStep === 3 && liveActiveOrder && (
               <div className="rounded-2xl border border-[#DFD7C4] bg-white p-5 space-y-4">
                 {liveActiveOrder.status === "pending_farmer_price" ? (
@@ -501,6 +519,14 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                       </div>
                     </div>
 
+                    <div className="flex items-start gap-2 rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] px-4 py-3 text-xs font-bold text-[#1B4332]">
+                      <ShieldCheck
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{md.orderFlow.escrowNotice}</span>
+                    </div>
+
                     <div>
                       <div className="mb-1.5 text-xs font-bold uppercase text-[#4C5E52]">
                         {md.orderFlow.paymentMethodLabel}
@@ -543,7 +569,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
           </section>
         )}
 
-        {/* Tab 1: Crop Marketplace */}
+        {/* Tab 1: Crop Marketplace (Expired Listings Auto-Hidden) */}
         {activeTab === "marketplace" && (
           <section className="space-y-5">
             {/* Filters */}
@@ -593,6 +619,8 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                   const farmer = state.farmers.find(
                     (f) => f.id === crop.farmerId
                   );
+                  const expLabel = new Date(crop.expiresAt).toLocaleDateString();
+
                   return (
                     <article
                       key={crop.id}
@@ -633,6 +661,13 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                           </span>
                         </p>
 
+                        <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#2D6A4F]">
+                          <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {md.marketplace.validUntil}: {expLabel}
+                          </span>
+                        </p>
+
                         <div className="mt-4 flex items-end justify-between rounded-2xl border border-[#DFD7C4] bg-white px-4 py-3">
                           <div>
                             <div className="text-[11px] font-bold text-[#4C5E52]">
@@ -668,13 +703,27 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
           </section>
         )}
 
-        {/* Tab 2: My Orders & Live Tracking */}
+        {/* Tab 2: My Orders, Escrow Verification & Auto-SMS Alerts */}
         {activeTab === "orders" && (
           <section className="space-y-4">
             {paidToast && (
               <div className="flex items-center gap-2 rounded-2xl bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]">
                 <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" aria-hidden="true" />
                 <span>{md.orderFlow.paidToast}</span>
+              </div>
+            )}
+
+            {mySmsAlerts.length > 0 && (
+              <div className="rounded-3xl border border-[#FCA5A5] bg-[#FEF2F2] p-4 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase text-[#991B1B]">
+                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                  <span>{md.orders.autoSmsTitle}</span>
+                </div>
+                {mySmsAlerts.map((sms) => (
+                  <p key={sms.id} className="text-xs font-semibold text-[#1B261E]">
+                    {sms.message}
+                  </p>
+                ))}
               </div>
             )}
 
@@ -687,10 +736,17 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                 const farmer = state.farmers.find((f) => f.id === ord.farmerId);
                 const isLocked = ord.status === "pending_farmer_price";
                 const isReady = ord.status === "ready_for_payment";
+                const isCancelled = ord.status === "cancelled_by_farmer";
                 const isPaidOrMore =
                   ord.status === "paid" ||
                   ord.status === "in_transit" ||
                   ord.status === "delivered";
+
+                const canVerifyAndRelease =
+                  ord.escrowStatus === "escrow_hold" &&
+                  (ord.status === "delivered" ||
+                    (ord.transportMode === "farmer_provided" &&
+                      ord.status === "paid"));
 
                 const stageIdx =
                   ord.status === "delivered"
@@ -704,24 +760,52 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                 return (
                   <article
                     key={ord.id}
-                    className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-xs space-y-4"
+                    className={`rounded-3xl border p-5 sm:p-6 shadow-xs space-y-4 ${
+                      isCancelled
+                        ? "border-[#FCA5A5] bg-[#FEF2F2]"
+                        : "border-[#DFD7C4] bg-[#FAF7F0]"
+                    }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${
-                            isLocked
-                              ? "bg-[#FEF3C7] text-[#92400E]"
-                              : isReady
-                              ? "bg-[#DCFCE7] text-[#166534]"
-                              : "bg-[#E5F3EB] text-[#1B4332]"
-                          }`}
-                        >
-                          {isLocked && (
-                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${
+                              isCancelled
+                                ? "bg-[#FEE2E2] text-[#991B1B]"
+                                : isLocked
+                                ? "bg-[#FEF3C7] text-[#92400E]"
+                                : isReady
+                                ? "bg-[#DCFCE7] text-[#166534]"
+                                : "bg-[#E5F3EB] text-[#1B4332]"
+                            }`}
+                          >
+                            {isLocked && (
+                              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            <span>{md.orders.status[ord.status]}</span>
+                          </span>
+
+                          {ord.escrowStatus === "escrow_hold" && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold text-[#92400E]">
+                              <ShieldCheck
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              {md.orders.escrowHoldTag}
+                            </span>
                           )}
-                          <span>{md.orders.status[ord.status]}</span>
-                        </span>
+                          {ord.escrowStatus === "released" && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-extrabold text-[#166534]">
+                              <CheckCircle2
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              {md.orders.escrowReleasedTag}
+                            </span>
+                          )}
+                        </div>
+
                         <h3 className="mt-2 text-lg font-extrabold text-[#1B261E]">
                           {ord.cropName} · {ord.quantityKg} kg
                         </h3>
@@ -765,27 +849,72 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                       </div>
                     </div>
 
-                    {/* Live Order Tracking Stepper */}
+                    {isCancelled && (
+                      <div className="rounded-2xl border border-[#FCA5A5] bg-white p-3.5 text-xs font-semibold text-[#991B1B]">
+                        {md.orders.cancelledPenaltyNote
+                          .replace("{penalty}", String(ord.penaltyAmount ?? 0))
+                          .replace(
+                            "{tr}",
+                            String(ord.transporterPenaltyShare ?? 0)
+                          )
+                          .replace(
+                            "{ad}",
+                            String(ord.adminPenaltyShare ?? 0)
+                          )}
+                      </div>
+                    )}
+
+                    {/* Live Order Tracking Stepper + Escrow Release */}
                     {isPaidOrMore && (
-                      <div className="grid grid-cols-2 gap-2 text-center text-xs font-extrabold sm:grid-cols-4">
-                        {[
-                          { idx: 1, label: md.orders.tracking.placed },
-                          { idx: 2, label: md.orders.tracking.packed },
-                          { idx: 3, label: md.orders.tracking.inTransit },
-                          { idx: 4, label: md.orders.tracking.delivered },
-                        ].map((stage) => (
-                          <div
-                            key={stage.idx}
-                            className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2 ${
-                              stageIdx >= stage.idx
-                                ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                                : "border-[#DFD7C4] bg-white text-[#4C5E52]"
-                            }`}
-                          >
-                            <Package className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span className="truncate">{stage.label}</span>
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-2 text-center text-xs font-extrabold sm:grid-cols-4">
+                          {[
+                            { idx: 1, label: md.orders.tracking.placed },
+                            { idx: 2, label: md.orders.tracking.packed },
+                            { idx: 3, label: md.orders.tracking.inTransit },
+                            { idx: 4, label: md.orders.tracking.delivered },
+                          ].map((stage) => (
+                            <div
+                              key={stage.idx}
+                              className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2 ${
+                                stageIdx >= stage.idx
+                                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
+                                  : "border-[#DFD7C4] bg-white text-[#4C5E52]"
+                              }`}
+                            >
+                              <Package
+                                className="h-3 w-3 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{stage.label}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        {ord.transporterQualityChecked && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#B7DFC7] bg-white px-4 py-2.5 text-xs">
+                            <span className="font-bold text-[#1B4332]">
+                              {md.orders.qualityProofPassed}:{" "}
+                              {ord.deliveryPhotoRef ?? "Verified"}
+                            </span>
                           </div>
-                        ))}
+                        )}
+
+                        {canVerifyAndRelease && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              verifyMarketerDeliveryAndReleaseEscrow(ord.id)
+                            }
+                            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-5 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                          >
+                            <ShieldCheck
+                              className="h-4 w-4 text-[#52B788]"
+                              aria-hidden="true"
+                            />
+                            <span>{md.orders.verifyReleaseEscrowBtn}</span>
+                          </button>
+                        )}
                       </div>
                     )}
                   </article>

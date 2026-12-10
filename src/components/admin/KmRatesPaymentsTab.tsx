@@ -159,7 +159,15 @@ export function KmRatesPaymentsTab() {
                 <span className="rounded-lg bg-white border border-[#DFD7C4] px-2.5 py-1 font-bold text-[#1B261E]">
                   {log.method}
                 </span>
-                <span className="rounded-lg bg-[#E5F3EB] px-2.5 py-1 font-extrabold text-[#1B4332]">
+                <span
+                  className={`rounded-lg px-2.5 py-1 font-extrabold ${
+                    log.status === "escrow_hold"
+                      ? "bg-[#FEF3C7] text-[#92400E]"
+                      : log.status === "penalty_split"
+                      ? "bg-[#FEE2E2] text-[#991B1B]"
+                      : "bg-[#E5F3EB] text-[#1B4332]"
+                  }`}
+                >
                   ₹{log.amountInr.toLocaleString("en-IN")} · {log.status}
                 </span>
               </div>

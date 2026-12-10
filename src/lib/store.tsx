@@ -1,6 +1,11 @@
 "use client";
 
 import React, { createContext, useContext, useSyncExternalStore } from "react";
+import {
+  createVerificationRefId,
+  maskAadhaarNumber,
+  maskAadhaarOrPan,
+} from "@/lib/compliance";
 import { DEMO_OTP, SEED_STATE } from "@/lib/seedData";
 import type {
   AdminAccount,
@@ -14,13 +19,14 @@ import type {
   MarketerOrder,
   OnlinePaymentLog,
   SevaBotState,
+  SmsNotification,
   TransporterAccount,
   TransportTrip,
   UserReport,
   VerificationStatus,
 } from "@/lib/types";
 
-const STORAGE_KEY = "sevabot_store_v3";
+const STORAGE_KEY = "sevabot_store_v4";
 const DEVICE_KEY = "sevabot_device_id";
 const STORE_EVENT = "sevabot-store-change";
 
@@ -204,11 +210,20 @@ interface StoreContextValue {
     expectedPricePerKg: number;
     district: string;
     transportAvailable: boolean;
+    expiresAt: string;
   }) => CropListing;
+  renewCropListing: (listingId: string, hours?: number) => void;
+  deleteCropListing: (listingId: string) => void;
   acceptMarketerTransportRequest: (
     orderId: string,
     updatedPricePerKg: number
   ) => void;
+  cancelMarketerOrderByFarmer: (orderId: string) => {
+    penaltyAmount: number;
+    transporterShare: number;
+    adminShare: number;
+    smsMessage: string;
+  } | null;
   subscribeFarmerAiPlan: (
     farmerId: string,
     planName: string,
@@ -223,6 +238,7 @@ interface StoreContextValue {
     weightKg: number;
     vehicleType: string;
     kmDistance: number;
+    basePickupCharge: number;
     fare: number;
     paymentMethod: "UPI" | "Card" | "NetBanking";
   }) => TransportTrip;
@@ -235,16 +251,35 @@ interface StoreContextValue {
     description: string;
   }) => UserReport;
   toggleTransporterOnline: (transporterId: string) => void;
-  acceptTripRequest: (tripId: string, transporterId: string, fareOverride?: number) => void;
+  acceptTripRequest: (
+    tripId: string,
+    transporterId: string,
+    fareOverride?: number,
+    basePickupCharge?: number
+  ) => void;
+  acceptPooledTrips: (
+    tripIds: string[],
+    transporterId: string,
+    summary: { basePickupCharge: number; totalFare: number }
+  ) => void;
   declineTripRequest: (tripId: string, transporterId: string) => void;
-  advanceTripWithOtp: (tripId: string, enteredOtp: string) => AuthResult<TransportTrip>;
-  markTripDelivered: (tripId: string) => void;
+  advanceTripWithOtp: (
+    tripId: string,
+    enteredOtp: string
+  ) => AuthResult<TransportTrip>;
+  markTripDelivered: (
+    tripId: string,
+    qualityProof?: { passed: boolean; photoRef: string }
+  ) => void;
   triggerTripSos: (tripId: string) => void;
   createMarketerOrder: (input: {
     marketerId: string;
     listingId: string;
     quantityKg: number;
-    transportMode: "farmer_provided" | "sevabot_transporter" | "farmer_requested";
+    transportMode:
+      | "farmer_provided"
+      | "sevabot_transporter"
+      | "farmer_requested";
     vehicleType?: string;
     kmDistance?: number;
     transportFare?: number;
@@ -254,6 +289,7 @@ interface StoreContextValue {
     orderId: string,
     paymentMethod: "UPI" | "Card" | "NetBanking"
   ) => AuthResult<MarketerOrder>;
+  verifyMarketerDeliveryAndReleaseEscrow: (orderId: string) => void;
   logoutRole: (
     role: "farmer" | "government" | "transporters" | "marketers" | "admin"
   ) => void;
@@ -301,7 +337,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       id: `farmer-${Date.now()}`,
       fullName: input.fullName.trim() || input.accountHolderName.trim(),
       phone: cleanPhone,
-      aadhaarNumber: input.aadhaarNumber.replace(/\D/g, ""),
+      aadhaarNumber: maskAadhaarNumber(input.aadhaarNumber),
+      aadhaarRefId: createVerificationRefId(),
       panNumber: input.panNumber.trim().toUpperCase(),
       bankAccountNumber: input.bankAccountNumber.trim(),
       accountHolderName: input.accountHolderName.trim(),
@@ -594,7 +631,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       businessName: input.businessName.trim(),
       buyerCategory: input.buyerCategory,
       phone: cleanPhone,
-      aadhaarOrPan: input.aadhaarOrPan.trim().toUpperCase(),
+      aadhaarOrPan: maskAadhaarOrPan(input.aadhaarOrPan),
+      kycRefId: createVerificationRefId(),
       deliveryAddress: input.deliveryAddress.trim(),
       gstOrTradeLicense: input.gstOrTradeLicense?.trim() || "",
       verificationStatus: "pending",
@@ -668,7 +706,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   ) => {
     const verifiedBadge = status === "verified";
     const reason =
-      status === "rejected" ? rejectionReason?.trim() || "KYC mismatch" : undefined;
+      status === "rejected"
+        ? rejectionReason?.trim() || "KYC mismatch"
+        : undefined;
 
     if (role === "farmer") {
       writeState({
@@ -823,6 +863,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     expectedPricePerKg: number;
     district: string;
     transportAvailable: boolean;
+    expiresAt: string;
   }): CropListing => {
     const newListing: CropListing = {
       id: `crop-${Date.now()}`,
@@ -832,6 +873,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       expectedPricePerKg: Math.max(1, Number(input.expectedPricePerKg) || 1),
       district: input.district.trim() || "Thanjavur",
       transportAvailable: input.transportAvailable,
+      expiresAt:
+        input.expiresAt ||
+        new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
+      isOfflineSaleLocked: false,
       isActive: true,
     };
     writeState({
@@ -839,6 +884,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       cropListings: [newListing, ...state.cropListings],
     });
     return newListing;
+  };
+
+  const renewCropListing = (listingId: string, hours = 72) => {
+    const nextExpiry = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+    writeState({
+      ...state,
+      cropListings: state.cropListings.map((crop) =>
+        crop.id === listingId
+          ? { ...crop, expiresAt: nextExpiry, isActive: true }
+          : crop
+      ),
+    });
+  };
+
+  const deleteCropListing = (listingId: string) => {
+    const target = state.cropListings.find((c) => c.id === listingId);
+    if (!target || target.isOfflineSaleLocked) return;
+    writeState({
+      ...state,
+      cropListings: state.cropListings.filter((c) => c.id !== listingId),
+    });
   };
 
   const acceptMarketerTransportRequest = (
@@ -859,6 +925,109 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           : ord
       ),
     });
+  };
+
+  const cancelMarketerOrderByFarmer = (orderId: string) => {
+    const order = state.marketerOrders.find((o) => o.id === orderId);
+    if (
+      !order ||
+      order.status === "delivered" ||
+      order.status === "cancelled_by_farmer"
+    ) {
+      return null;
+    }
+
+    const farmer = state.farmers.find((f) => f.id === order.farmerId);
+    const marketer = state.marketers.find((m) => m.id === order.marketerId);
+    const linkedTrip = state.transportTrips.find((tr) => tr.orderId === order.id);
+    const linkedTransporter = linkedTrip?.transporterId
+      ? state.transporters.find((tr) => tr.id === linkedTrip.transporterId)
+      : state.transporters.find((tr) => tr.verifiedBadge);
+
+    const penaltyAmount = Math.max(1, Math.round(order.totalAmount * 0.1));
+    const transporterShare = Math.round(penaltyAmount / 2);
+    const adminShare = penaltyAmount - transporterShare;
+    const nowIso = new Date().toISOString();
+
+    const smsMessage = `AUTO-SMS to ${marketer?.businessName ?? "Buyer"} (+91 ${marketer?.phone ?? ""}): Farmer ${farmer?.fullName ?? ""} cancelled Order #${order.id.slice(-4)} (${order.cropName}, ${order.quantityKg} kg). 10% penalty (₹${penaltyAmount}) applied: ₹${transporterShare} to Transporter & ₹${adminShare} to Admin.`;
+
+    const smsNotification: SmsNotification = {
+      id: `sms-${Date.now()}`,
+      recipientRole: "marketer",
+      recipientPhone: marketer?.phone ?? "",
+      recipientName: marketer?.businessName ?? "Marketer",
+      orderId: order.id,
+      message: smsMessage,
+      createdAt: nowIso,
+    };
+
+    const penaltyLogs: OnlinePaymentLog[] = [
+      {
+        id: `pay-pen-tr-${Date.now()}`,
+        referenceId: `pen_Tr${String(Date.now()).slice(-6)}`,
+        orderId: order.id,
+        payerName: farmer?.fullName ?? "Farmer",
+        payerRole: "farmer",
+        purpose: `5% Cancellation Penalty Share · Order #${order.id.slice(-4)} (${order.cropName})`,
+        amountInr: transporterShare,
+        method: "UPI",
+        payoutTo: `${linkedTransporter?.fullName ?? "Assigned Transporter"} (5% Split)`,
+        status: "penalty_split",
+        createdAt: nowIso,
+      },
+      {
+        id: `pay-pen-ad-${Date.now() + 1}`,
+        referenceId: `pen_Ad${String(Date.now()).slice(-6)}`,
+        orderId: order.id,
+        payerName: farmer?.fullName ?? "Farmer",
+        payerRole: "farmer",
+        purpose: `5% Cancellation Penalty Share · Order #${order.id.slice(-4)} (${order.cropName})`,
+        amountInr: adminShare,
+        method: "UPI",
+        payoutTo: "GreenTech Control Tower (5% Admin Split)",
+        status: "penalty_split",
+        createdAt: nowIso,
+      },
+    ];
+
+    writeState({
+      ...state,
+      marketerOrders: state.marketerOrders.map((ord) =>
+        ord.id === orderId
+          ? {
+              ...ord,
+              status: "cancelled_by_farmer",
+              escrowStatus:
+                ord.escrowStatus === "escrow_hold"
+                  ? "refunded_with_penalty"
+                  : "not_funded",
+              penaltyAmount,
+              transporterPenaltyShare: transporterShare,
+              adminPenaltyShare: adminShare,
+              cancelledAt: nowIso,
+            }
+          : ord
+      ),
+      cropListings: state.cropListings.map((crop) =>
+        crop.id === order.cropListingId
+          ? { ...crop, isOfflineSaleLocked: false, lockedOrderId: undefined }
+          : crop
+      ),
+      transportTrips: state.transportTrips.map((tr) =>
+        tr.orderId === order.id && tr.status !== "delivered"
+          ? { ...tr, status: "cancelled" }
+          : tr
+      ),
+      paymentLogs: [...penaltyLogs, ...state.paymentLogs],
+      smsNotifications: [smsNotification, ...state.smsNotifications],
+    });
+
+    return {
+      penaltyAmount,
+      transporterShare,
+      adminShare,
+      smsMessage,
+    };
   };
 
   const subscribeFarmerAiPlan = (
@@ -906,6 +1075,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     weightKg: number;
     vehicleType: string;
     kmDistance: number;
+    basePickupCharge: number;
     fare: number;
     paymentMethod: "UPI" | "Card" | "NetBanking";
   }): TransportTrip => {
@@ -921,6 +1091,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       cropName: input.cropName.trim(),
       weightKg: Math.max(1, Number(input.weightKg) || 100),
       kmDistance: Math.max(1, Number(input.kmDistance) || 10),
+      basePickupCharge: Math.max(0, Number(input.basePickupCharge) || 0),
       fare: Math.max(1, Number(input.fare) || 200),
       pickupOtp: otp,
       status: "arriving",
@@ -931,7 +1102,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       referenceId: `pay_Rzp${String(Date.now()).slice(-6)}`,
       payerName: farmer?.fullName ?? "Farmer",
       payerRole: "farmer",
-      purpose: `Farm Transport (${input.kmDistance} km · ${input.vehicleType})`,
+      purpose: `Farm Transport (${input.kmDistance} km + ₹${input.basePickupCharge} Base Pickup · ${input.vehicleType})`,
       amountInr: newTrip.fare,
       method: input.paymentMethod,
       payoutTo: "Seva Bot Verified Transporter",
@@ -984,7 +1155,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const acceptTripRequest = (
     tripId: string,
     transporterId: string,
-    fareOverride?: number
+    fareOverride?: number,
+    basePickupCharge?: number
   ) => {
     const transporter = state.transporters.find((tr) => tr.id === transporterId);
     writeState({
@@ -995,7 +1167,54 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               ...trip,
               transporterId,
               vehicleType: transporter?.vehicleType ?? trip.vehicleType,
+              basePickupCharge: basePickupCharge ?? trip.basePickupCharge,
               fare: fareOverride ?? trip.fare,
+              status: "arriving",
+            }
+          : trip
+      ),
+    });
+  };
+
+  const acceptPooledTrips = (
+    tripIds: string[],
+    transporterId: string,
+    summary: { basePickupCharge: number; totalFare: number }
+  ) => {
+    if (tripIds.length < 2 || tripIds.length > 3) return;
+    const transporter = state.transporters.find((tr) => tr.id === transporterId);
+    const poolId = `POOL-${String(Date.now()).slice(-4)}`;
+    const targetTrips = state.transportTrips.filter((tr) =>
+      tripIds.includes(tr.id)
+    );
+    const totalKm = Math.max(
+      1,
+      targetTrips.reduce((sum, tr) => sum + tr.kmDistance, 0)
+    );
+
+    let allocated = 0;
+    const fareById = new Map<string, number>();
+    targetTrips.forEach((tr, idx) => {
+      if (idx === targetTrips.length - 1) {
+        fareById.set(tr.id, Math.max(1, summary.totalFare - allocated));
+      } else {
+        const share = Math.round((summary.totalFare * tr.kmDistance) / totalKm);
+        allocated += share;
+        fareById.set(tr.id, share);
+      }
+    });
+
+    writeState({
+      ...state,
+      transportTrips: state.transportTrips.map((trip) =>
+        tripIds.includes(trip.id)
+          ? {
+              ...trip,
+              poolId,
+              transporterId,
+              vehicleType: transporter?.vehicleType ?? trip.vehicleType,
+              basePickupCharge: summary.basePickupCharge,
+              fare: fareById.get(trip.id) ?? trip.fare,
               status: "arriving",
             }
           : trip
@@ -1046,16 +1265,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, data: updatedTrip };
   };
 
-  const markTripDelivered = (tripId: string) => {
+  const markTripDelivered = (
+    tripId: string,
+    qualityProof?: { passed: boolean; photoRef: string }
+  ) => {
     const target = state.transportTrips.find((tr) => tr.id === tripId);
+    const passed = qualityProof?.passed ?? true;
+    const photoRef =
+      qualityProof?.photoRef?.trim() || `PROOF-DEL-${tripId.slice(-4)}.jpg`;
+
     writeState({
       ...state,
       transportTrips: state.transportTrips.map((tr) =>
-        tr.id === tripId ? { ...tr, status: "delivered" } : tr
+        tr.id === tripId
+          ? {
+              ...tr,
+              status: "delivered",
+              qualityCheckPassed: passed,
+              deliveryPhotoRef: photoRef,
+            }
+          : tr
       ),
       marketerOrders: target?.orderId
         ? state.marketerOrders.map((ord) =>
-            ord.id === target.orderId ? { ...ord, status: "delivered" } : ord
+            ord.id === target.orderId
+              ? {
+                  ...ord,
+                  status: "delivered",
+                  transporterQualityChecked: passed,
+                  deliveryPhotoRef: photoRef,
+                }
+              : ord
           )
         : state.marketerOrders,
     });
@@ -1076,7 +1316,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     marketerId: string;
     listingId: string;
     quantityKg: number;
-    transportMode: "farmer_provided" | "sevabot_transporter" | "farmer_requested";
+    transportMode:
+      | "farmer_provided"
+      | "sevabot_transporter"
+      | "farmer_requested";
     vehicleType?: string;
     kmDistance?: number;
     transportFare?: number;
@@ -1111,12 +1354,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       transportFare: input.transportFare,
       deliveryAddress: input.deliveryAddress,
       status,
+      escrowStatus: "not_funded",
       createdAt: new Date().toISOString(),
     };
 
     writeState({
       ...state,
       marketerOrders: [newOrder, ...state.marketerOrders],
+      cropListings: state.cropListings.map((c) =>
+        c.id === listing.id
+          ? { ...c, isOfflineSaleLocked: true, lockedOrderId: newOrder.id }
+          : c
+      ),
     });
     return { ok: true, data: newOrder };
   };
@@ -1131,25 +1380,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     const marketer = state.marketers.find((m) => m.id === order.marketerId);
     const farmer = state.farmers.find((f) => f.id === order.farmerId);
+    const rate =
+      state.kmRates.find((r) => r.vehicleType === order.vehicleType) ??
+      state.kmRates[0];
     const transportFare = order.transportFare ?? 0;
     const grandTotal = order.totalAmount + transportFare;
 
     const updatedOrder: MarketerOrder = {
       ...order,
       status: "paid",
+      escrowStatus: "escrow_hold",
       paymentMethod,
     };
 
     const paymentLog: OnlinePaymentLog = {
       id: `pay-${Date.now()}`,
       referenceId: `pay_Rzp${String(Date.now()).slice(-6)}`,
+      orderId: order.id,
       payerName: marketer?.businessName ?? "Marketer",
       payerRole: "marketer",
       purpose: `Order #${order.id.slice(-4)} · ${order.cropName} (${order.quantityKg} kg)`,
       amountInr: grandTotal,
       method: paymentMethod,
-      payoutTo: `${farmer?.fullName ?? "Farmer"} (${farmer?.bankName ?? "Bank"})`,
-      status: "settled",
+      payoutTo: `${farmer?.fullName ?? "Farmer"} (${farmer?.bankName ?? "Bank"}) [Escrow Hold]`,
+      status: "escrow_hold",
       createdAt: new Date().toISOString(),
     };
 
@@ -1170,7 +1424,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         cropName: order.cropName,
         weightKg: order.quantityKg,
         kmDistance: order.kmDistance ?? 20,
-        fare: transportFare || 680,
+        basePickupCharge: rate?.baseFare ?? 200,
+        fare: transportFare || (rate ? rate.baseFare + 20 * rate.ratePerKm : 680),
         pickupOtp: otp,
         status: "requested",
         sosAlert: false,
@@ -1190,6 +1445,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 0,
                 c.availableQuantityKg - order.quantityKg
               ),
+              isOfflineSaleLocked: true,
+              lockedOrderId: order.id,
             }
           : c
       ),
@@ -1198,6 +1455,42 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
 
     return { ok: true, data: updatedOrder };
+  };
+
+  const verifyMarketerDeliveryAndReleaseEscrow = (orderId: string) => {
+    const order = state.marketerOrders.find((o) => o.id === orderId);
+    if (!order || order.escrowStatus !== "escrow_hold") return;
+    const nowIso = new Date().toISOString();
+    const farmer = state.farmers.find((f) => f.id === order.farmerId);
+
+    writeState({
+      ...state,
+      marketerOrders: state.marketerOrders.map((ord) =>
+        ord.id === orderId
+          ? {
+              ...ord,
+              status: "delivered",
+              buyerDeliveryVerified: true,
+              escrowStatus: "released",
+              escrowReleasedAt: nowIso,
+            }
+          : ord
+      ),
+      cropListings: state.cropListings.map((c) =>
+        c.id === order.cropListingId
+          ? { ...c, isOfflineSaleLocked: false, lockedOrderId: undefined }
+          : c
+      ),
+      paymentLogs: state.paymentLogs.map((log) =>
+        log.orderId === orderId && log.status === "escrow_hold"
+          ? {
+              ...log,
+              status: "settled",
+              payoutTo: `${farmer?.fullName ?? "Farmer"} (${farmer?.bankName ?? "Bank"}) [Escrow Released]`,
+            }
+          : log
+      ),
+    });
   };
 
   const logoutRole = (
@@ -1268,18 +1561,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         updateFarmerLand,
         toggleFarmerNotifications,
         addCropListing,
+        renewCropListing,
+        deleteCropListing,
         acceptMarketerTransportRequest,
+        cancelMarketerOrderByFarmer,
         subscribeFarmerAiPlan,
         bookFarmerTransport,
         submitUserReport,
         toggleTransporterOnline,
         acceptTripRequest,
+        acceptPooledTrips,
         declineTripRequest,
         advanceTripWithOtp,
         markTripDelivered,
         triggerTripSos,
         createMarketerOrder,
         payMarketerOrder,
+        verifyMarketerDeliveryAndReleaseEscrow,
         logoutRole,
         resetDemoData,
       }}

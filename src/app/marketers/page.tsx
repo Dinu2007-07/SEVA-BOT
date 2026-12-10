@@ -10,6 +10,7 @@ import {
   PhoneOtpField,
 } from "@/components/auth/AuthPrimitives";
 import { MarketerDashboard } from "@/components/marketers/MarketerDashboard";
+import { maskAadhaarOrPan } from "@/lib/compliance";
 import { useTranslation } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { BuyerCategory } from "@/lib/types";
@@ -217,6 +218,12 @@ export default function MarketersAuthPage() {
                 onChange={(e) => setAadhaarOrPan(e.target.value.toUpperCase())}
                 className={inputCls}
               />
+              <p className="mt-1 text-[11px] font-semibold text-[#2D6A4F]">
+                {m.aadhaarMaskNotice}
+                {/^\d{12}$/.test(aadhaarOrPan.replace(/[\s-]/g, ""))
+                  ? ` → ${maskAadhaarOrPan(aadhaarOrPan)}`
+                  : ""}
+              </p>
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
