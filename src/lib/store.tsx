@@ -1,12 +1,36 @@
 "use client";
 
-import React, { createContext, useContext, useSyncExternalStore } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
 import {
   createVerificationRefId,
   maskAadhaarNumber,
   maskAadhaarOrPan,
 } from "@/lib/compliance";
 import { DEMO_OTP, SEED_STATE } from "@/lib/seedData";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import {
+  deleteCropListingInSupabase,
+  deleteGovtOfficialInSupabase,
+  fetchLiveSupabaseSnapshot,
+  resolveUserReportInSupabase,
+  syncCropListingToSupabase,
+  syncFarmerLandToSupabase,
+  syncFarmerRegistrationToSupabase,
+  syncGovtOfficialToSupabase,
+  syncKmRateToSupabase,
+  syncMarketerOrderToSupabase,
+  syncMarketerToSupabase,
+  syncSmsNotificationToSupabase,
+  syncTransporterToSupabase,
+  syncTransportTripToSupabase,
+  syncUserReportToSupabase,
+  syncVerificationToSupabase,
+} from "@/lib/supabaseSync";
 import type {
   AdminAccount,
   BuyerCategory,
@@ -305,6 +329,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     getServerSnapshot
   );
 
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let active = true;
+    void fetchLiveSupabaseSnapshot(readSnapshot()).then((liveState) => {
+      if (active && liveState) {
+        writeState({
+          ...readSnapshot(),
+          ...liveState,
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const normalizePhone = (phone: string) => phone.replace(/\D/g, "").slice(-10);
 
   const verifyOtpCode = (otp: string) => otp.trim() === DEMO_OTP;
@@ -361,6 +401,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         farmerId: newFarmer.id,
       },
     });
+    void syncFarmerRegistrationToSupabase(newFarmer);
     return { ok: true, data: newFarmer };
   };
 
@@ -540,6 +581,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ...state,
       govtAllowlist: [nextOfficial, ...state.govtAllowlist],
     });
+    void syncGovtOfficialToSupabase(nextOfficial);
     return { ok: true, data: nextOfficial };
   };
 
@@ -558,6 +600,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         govtEmail: nextGovtSession,
       },
     });
+    void deleteGovtOfficialInSupabase(id);
   };
 
   const registerTransporter = (
@@ -593,6 +636,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         transporterId: newTransporter.id,
       },
     });
+    void syncTransporterToSupabase(newTransporter);
     return { ok: true, data: newTransporter };
   };
 
@@ -647,6 +691,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         marketerId: newMarketer.id,
       },
     });
+    void syncMarketerToSupabase(newMarketer);
     return { ok: true, data: newMarketer };
   };
 
@@ -753,21 +798,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ),
       });
     }
+    void syncVerificationToSupabase(role, id, status, reason);
   };
 
   const updateKmRate = (id: string, baseFare: number, ratePerKm: number) => {
+    const nextRates = state.kmRates.map((rate) =>
+      rate.id === id
+        ? {
+            ...rate,
+            baseFare: Math.max(0, Number(baseFare) || 0),
+            ratePerKm: Math.max(1, Number(ratePerKm) || 1),
+          }
+        : rate
+    );
     writeState({
       ...state,
-      kmRates: state.kmRates.map((rate) =>
-        rate.id === id
-          ? {
-              ...rate,
-              baseFare: Math.max(0, Number(baseFare) || 0),
-              ratePerKm: Math.max(1, Number(ratePerKm) || 1),
-            }
-          : rate
-      ),
+      kmRates: nextRates,
     });
+    const updatedRate = nextRates.find((r) => r.id === id);
+    if (updatedRate) void syncKmRateToSupabase(updatedRate);
   };
 
   const resolveUserReport = (id: string) => {
@@ -777,15 +826,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         rep.id === id ? { ...rep, status: "resolved" } : rep
       ),
     });
+    void resolveUserReportInSupabase(id);
   };
 
   const resolveTripSos = (tripId: string) => {
+    const nextTrips = state.transportTrips.map((trip) =>
+      trip.id === tripId ? { ...trip, sosAlert: false } : trip
+    );
     writeState({
       ...state,
-      transportTrips: state.transportTrips.map((trip) =>
-        trip.id === tripId ? { ...trip, sosAlert: false } : trip
-      ),
+      transportTrips: nextTrips,
     });
+    const updated = nextTrips.find((tr) => tr.id === tripId);
+    if (updated) void syncTransportTripToSupabase(updated);
   };
 
   const acknowledgeOverproduction = (alertId: string) => {
@@ -843,6 +896,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ];
 
     writeState({ ...state, farmerLands: nextLands });
+    const updatedLand = nextLands.find((l) => l.farmerId === farmerId);
+    if (updatedLand) void syncFarmerLandToSupabase(updatedLand);
   };
 
   const toggleFarmerNotifications = (farmerId: string) => {
@@ -883,19 +938,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ...state,
       cropListings: [newListing, ...state.cropListings],
     });
+    void syncCropListingToSupabase(newListing);
     return newListing;
   };
 
   const renewCropListing = (listingId: string, hours = 72) => {
     const nextExpiry = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+    const nextListings = state.cropListings.map((crop) =>
+      crop.id === listingId
+        ? { ...crop, expiresAt: nextExpiry, isActive: true }
+        : crop
+    );
     writeState({
       ...state,
-      cropListings: state.cropListings.map((crop) =>
-        crop.id === listingId
-          ? { ...crop, expiresAt: nextExpiry, isActive: true }
-          : crop
-      ),
+      cropListings: nextListings,
     });
+    const renewed = nextListings.find((c) => c.id === listingId);
+    if (renewed) void syncCropListingToSupabase(renewed);
   };
 
   const deleteCropListing = (listingId: string) => {
@@ -905,6 +964,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ...state,
       cropListings: state.cropListings.filter((c) => c.id !== listingId),
     });
+    void deleteCropListingInSupabase(listingId);
   };
 
   const acceptMarketerTransportRequest = (
@@ -912,19 +972,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     updatedPricePerKg: number
   ) => {
     const cleanPrice = Math.max(1, Number(updatedPricePerKg) || 1);
+    const nextOrders = state.marketerOrders.map((ord) =>
+      ord.id === orderId
+        ? {
+            ...ord,
+            agreedPricePerKg: cleanPrice,
+            totalAmount: ord.quantityKg * cleanPrice,
+            status: "ready_for_payment" as const,
+          }
+        : ord
+    );
     writeState({
       ...state,
-      marketerOrders: state.marketerOrders.map((ord) =>
-        ord.id === orderId
-          ? {
-              ...ord,
-              agreedPricePerKg: cleanPrice,
-              totalAmount: ord.quantityKg * cleanPrice,
-              status: "ready_for_payment",
-            }
-          : ord
-      ),
+      marketerOrders: nextOrders,
     });
+    const updatedOrder = nextOrders.find((o) => o.id === orderId);
+    if (updatedOrder) void syncMarketerOrderToSupabase(updatedOrder);
   };
 
   const cancelMarketerOrderByFarmer = (orderId: string) => {
@@ -990,37 +1053,48 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
     ];
 
+    const nextOrders = state.marketerOrders.map((ord) =>
+      ord.id === orderId
+        ? {
+            ...ord,
+            status: "cancelled_by_farmer" as const,
+            escrowStatus: (ord.escrowStatus === "escrow_hold"
+              ? "refunded_with_penalty"
+              : "not_funded") as MarketerOrder["escrowStatus"],
+            penaltyAmount,
+            transporterPenaltyShare: transporterShare,
+            adminPenaltyShare: adminShare,
+            cancelledAt: nowIso,
+          }
+        : ord
+    );
+    const nextListings = state.cropListings.map((crop) =>
+      crop.id === order.cropListingId
+        ? { ...crop, isOfflineSaleLocked: false, lockedOrderId: undefined }
+        : crop
+    );
+    const nextTrips = state.transportTrips.map((tr) =>
+      tr.orderId === order.id && tr.status !== "delivered"
+        ? { ...tr, status: "cancelled" as const }
+        : tr
+    );
+
     writeState({
       ...state,
-      marketerOrders: state.marketerOrders.map((ord) =>
-        ord.id === orderId
-          ? {
-              ...ord,
-              status: "cancelled_by_farmer",
-              escrowStatus:
-                ord.escrowStatus === "escrow_hold"
-                  ? "refunded_with_penalty"
-                  : "not_funded",
-              penaltyAmount,
-              transporterPenaltyShare: transporterShare,
-              adminPenaltyShare: adminShare,
-              cancelledAt: nowIso,
-            }
-          : ord
-      ),
-      cropListings: state.cropListings.map((crop) =>
-        crop.id === order.cropListingId
-          ? { ...crop, isOfflineSaleLocked: false, lockedOrderId: undefined }
-          : crop
-      ),
-      transportTrips: state.transportTrips.map((tr) =>
-        tr.orderId === order.id && tr.status !== "delivered"
-          ? { ...tr, status: "cancelled" }
-          : tr
-      ),
+      marketerOrders: nextOrders,
+      cropListings: nextListings,
+      transportTrips: nextTrips,
       paymentLogs: [...penaltyLogs, ...state.paymentLogs],
       smsNotifications: [smsNotification, ...state.smsNotifications],
     });
+
+    const cancelledOrd = nextOrders.find((o) => o.id === orderId);
+    const unlockedCrop = nextListings.find((c) => c.id === order.cropListingId);
+    const cancelledTrip = nextTrips.find((tr) => tr.orderId === order.id);
+    if (cancelledOrd) void syncMarketerOrderToSupabase(cancelledOrd);
+    if (unlockedCrop) void syncCropListingToSupabase(unlockedCrop);
+    if (cancelledTrip) void syncTransportTripToSupabase(cancelledTrip);
+    void syncSmsNotificationToSupabase(smsNotification);
 
     return {
       penaltyAmount,
@@ -1114,6 +1188,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       transportTrips: [newTrip, ...state.transportTrips],
       paymentLogs: [log, ...state.paymentLogs],
     });
+    void syncTransportTripToSupabase(newTrip);
     return newTrip;
   };
 
@@ -1140,16 +1215,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ...state,
       userReports: [newReport, ...state.userReports],
     });
+    void syncUserReportToSupabase(newReport);
     return newReport;
   };
 
   const toggleTransporterOnline = (transporterId: string) => {
+    const nextTransporters = state.transporters.map((tr) =>
+      tr.id === transporterId ? { ...tr, isOnline: !tr.isOnline } : tr
+    );
     writeState({
       ...state,
-      transporters: state.transporters.map((tr) =>
-        tr.id === transporterId ? { ...tr, isOnline: !tr.isOnline } : tr
-      ),
+      transporters: nextTransporters,
     });
+    const updated = nextTransporters.find((tr) => tr.id === transporterId);
+    if (updated) void syncTransporterToSupabase(updated);
   };
 
   const acceptTripRequest = (
@@ -1159,21 +1238,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     basePickupCharge?: number
   ) => {
     const transporter = state.transporters.find((tr) => tr.id === transporterId);
+    const nextTrips = state.transportTrips.map((trip) =>
+      trip.id === tripId
+        ? {
+            ...trip,
+            transporterId,
+            vehicleType: transporter?.vehicleType ?? trip.vehicleType,
+            basePickupCharge: basePickupCharge ?? trip.basePickupCharge,
+            fare: fareOverride ?? trip.fare,
+            status: "arriving" as const,
+          }
+        : trip
+    );
     writeState({
       ...state,
-      transportTrips: state.transportTrips.map((trip) =>
-        trip.id === tripId
-          ? {
-              ...trip,
-              transporterId,
-              vehicleType: transporter?.vehicleType ?? trip.vehicleType,
-              basePickupCharge: basePickupCharge ?? trip.basePickupCharge,
-              fare: fareOverride ?? trip.fare,
-              status: "arriving",
-            }
-          : trip
-      ),
+      transportTrips: nextTrips,
     });
+    const updated = nextTrips.find((tr) => tr.id === tripId);
+    if (updated) void syncTransportTripToSupabase(updated);
   };
 
   const acceptPooledTrips = (
@@ -1204,22 +1286,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
+    const nextTrips = state.transportTrips.map((trip) =>
+      tripIds.includes(trip.id)
+        ? {
+            ...trip,
+            poolId,
+            transporterId,
+            vehicleType: transporter?.vehicleType ?? trip.vehicleType,
+            basePickupCharge: summary.basePickupCharge,
+            fare: fareById.get(trip.id) ?? trip.fare,
+            status: "arriving" as const,
+          }
+        : trip
+    );
+
     writeState({
       ...state,
-      transportTrips: state.transportTrips.map((trip) =>
-        tripIds.includes(trip.id)
-          ? {
-              ...trip,
-              poolId,
-              transporterId,
-              vehicleType: transporter?.vehicleType ?? trip.vehicleType,
-              basePickupCharge: summary.basePickupCharge,
-              fare: fareById.get(trip.id) ?? trip.fare,
-              status: "arriving",
-            }
-          : trip
-      ),
+      transportTrips: nextTrips,
     });
+    nextTrips
+      .filter((tr) => tripIds.includes(tr.id))
+      .forEach((tr) => void syncTransportTripToSupabase(tr));
   };
 
   const declineTripRequest = (tripId: string, transporterId: string) => {
@@ -1251,17 +1338,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ...target,
       status: "in_transit",
     };
+    const nextOrders = target.orderId
+      ? state.marketerOrders.map((ord) =>
+          ord.id === target.orderId
+            ? { ...ord, status: "in_transit" as const }
+            : ord
+        )
+      : state.marketerOrders;
+
     writeState({
       ...state,
       transportTrips: state.transportTrips.map((tr) =>
         tr.id === tripId ? updatedTrip : tr
       ),
-      marketerOrders: target.orderId
-        ? state.marketerOrders.map((ord) =>
-            ord.id === target.orderId ? { ...ord, status: "in_transit" } : ord
-          )
-        : state.marketerOrders,
+      marketerOrders: nextOrders,
     });
+    void syncTransportTripToSupabase(updatedTrip);
+    if (target.orderId) {
+      const updatedOrd = nextOrders.find((o) => o.id === target.orderId);
+      if (updatedOrd) void syncMarketerOrderToSupabase(updatedOrd);
+    }
     return { ok: true, data: updatedTrip };
   };
 
@@ -1274,42 +1370,54 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const photoRef =
       qualityProof?.photoRef?.trim() || `PROOF-DEL-${tripId.slice(-4)}.jpg`;
 
+    const nextTrips = state.transportTrips.map((tr) =>
+      tr.id === tripId
+        ? {
+            ...tr,
+            status: "delivered" as const,
+            qualityCheckPassed: passed,
+            deliveryPhotoRef: photoRef,
+          }
+        : tr
+    );
+    const nextOrders = target?.orderId
+      ? state.marketerOrders.map((ord) =>
+          ord.id === target.orderId
+            ? {
+                ...ord,
+                status: "delivered" as const,
+                transporterQualityChecked: passed,
+                deliveryPhotoRef: photoRef,
+              }
+            : ord
+        )
+      : state.marketerOrders;
+
     writeState({
       ...state,
-      transportTrips: state.transportTrips.map((tr) =>
-        tr.id === tripId
-          ? {
-              ...tr,
-              status: "delivered",
-              qualityCheckPassed: passed,
-              deliveryPhotoRef: photoRef,
-            }
-          : tr
-      ),
-      marketerOrders: target?.orderId
-        ? state.marketerOrders.map((ord) =>
-            ord.id === target.orderId
-              ? {
-                  ...ord,
-                  status: "delivered",
-                  transporterQualityChecked: passed,
-                  deliveryPhotoRef: photoRef,
-                }
-              : ord
-          )
-        : state.marketerOrders,
+      transportTrips: nextTrips,
+      marketerOrders: nextOrders,
     });
+    const deliveredTrip = nextTrips.find((tr) => tr.id === tripId);
+    if (deliveredTrip) void syncTransportTripToSupabase(deliveredTrip);
+    if (target?.orderId) {
+      const updatedOrd = nextOrders.find((o) => o.id === target.orderId);
+      if (updatedOrd) void syncMarketerOrderToSupabase(updatedOrd);
+    }
   };
 
   const triggerTripSos = (tripId: string) => {
+    const nextTrips = state.transportTrips.map((tr) =>
+      tr.id === tripId
+        ? { ...tr, sosAlert: true, sosTriggeredAt: new Date().toISOString() }
+        : tr
+    );
     writeState({
       ...state,
-      transportTrips: state.transportTrips.map((tr) =>
-        tr.id === tripId
-          ? { ...tr, sosAlert: true, sosTriggeredAt: new Date().toISOString() }
-          : tr
-      ),
+      transportTrips: nextTrips,
     });
+    const sosTrip = nextTrips.find((tr) => tr.id === tripId);
+    if (sosTrip) void syncTransportTripToSupabase(sosTrip);
   };
 
   const createMarketerOrder = (input: {
@@ -1358,15 +1466,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString(),
     };
 
+    const nextListings = state.cropListings.map((c) =>
+      c.id === listing.id
+        ? { ...c, isOfflineSaleLocked: true, lockedOrderId: newOrder.id }
+        : c
+    );
     writeState({
       ...state,
       marketerOrders: [newOrder, ...state.marketerOrders],
-      cropListings: state.cropListings.map((c) =>
-        c.id === listing.id
-          ? { ...c, isOfflineSaleLocked: true, lockedOrderId: newOrder.id }
-          : c
-      ),
+      cropListings: nextListings,
     });
+    void syncMarketerOrderToSupabase(newOrder);
+    const lockedCrop = nextListings.find((c) => c.id === listing.id);
+    if (lockedCrop) void syncCropListingToSupabase(lockedCrop);
     return { ok: true, data: newOrder };
   };
 
@@ -1408,12 +1520,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
 
     const nextTrips = [...state.transportTrips];
+    let createdTrip: TransportTrip | null = null;
     if (
       order.transportMode === "sevabot_transporter" ||
       order.transportMode === "farmer_requested"
     ) {
       const otp = String(Math.floor(1000 + Math.random() * 9000));
-      nextTrips.unshift({
+      createdTrip = {
         id: `trip-${Date.now()}`,
         orderId: order.id,
         farmerId: order.farmerId,
@@ -1429,30 +1542,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         pickupOtp: otp,
         status: "requested",
         sosAlert: false,
-      });
+      };
+      nextTrips.unshift(createdTrip);
     }
+
+    const nextListings = state.cropListings.map((c) =>
+      c.id === order.cropListingId
+        ? {
+            ...c,
+            availableQuantityKg: Math.max(
+              0,
+              c.availableQuantityKg - order.quantityKg
+            ),
+            isOfflineSaleLocked: true,
+            lockedOrderId: order.id,
+          }
+        : c
+    );
 
     writeState({
       ...state,
       marketerOrders: state.marketerOrders.map((o) =>
         o.id === orderId ? updatedOrder : o
       ),
-      cropListings: state.cropListings.map((c) =>
-        c.id === order.cropListingId
-          ? {
-              ...c,
-              availableQuantityKg: Math.max(
-                0,
-                c.availableQuantityKg - order.quantityKg
-              ),
-              isOfflineSaleLocked: true,
-              lockedOrderId: order.id,
-            }
-          : c
-      ),
+      cropListings: nextListings,
       paymentLogs: [paymentLog, ...state.paymentLogs],
       transportTrips: nextTrips,
     });
+
+    void syncMarketerOrderToSupabase(updatedOrder);
+    const updatedCrop = nextListings.find((c) => c.id === order.cropListingId);
+    if (updatedCrop) void syncCropListingToSupabase(updatedCrop);
+    if (createdTrip) void syncTransportTripToSupabase(createdTrip);
 
     return { ok: true, data: updatedOrder };
   };
@@ -1463,24 +1584,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const nowIso = new Date().toISOString();
     const farmer = state.farmers.find((f) => f.id === order.farmerId);
 
+    const nextOrders = state.marketerOrders.map((ord) =>
+      ord.id === orderId
+        ? {
+            ...ord,
+            status: "delivered" as const,
+            buyerDeliveryVerified: true,
+            escrowStatus: "released" as const,
+            escrowReleasedAt: nowIso,
+          }
+        : ord
+    );
+    const nextListings = state.cropListings.map((c) =>
+      c.id === order.cropListingId
+        ? { ...c, isOfflineSaleLocked: false, lockedOrderId: undefined }
+        : c
+    );
+
     writeState({
       ...state,
-      marketerOrders: state.marketerOrders.map((ord) =>
-        ord.id === orderId
-          ? {
-              ...ord,
-              status: "delivered",
-              buyerDeliveryVerified: true,
-              escrowStatus: "released",
-              escrowReleasedAt: nowIso,
-            }
-          : ord
-      ),
-      cropListings: state.cropListings.map((c) =>
-        c.id === order.cropListingId
-          ? { ...c, isOfflineSaleLocked: false, lockedOrderId: undefined }
-          : c
-      ),
+      marketerOrders: nextOrders,
+      cropListings: nextListings,
       paymentLogs: state.paymentLogs.map((log) =>
         log.orderId === orderId && log.status === "escrow_hold"
           ? {
@@ -1491,6 +1615,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           : log
       ),
     });
+
+    const releasedOrder = nextOrders.find((o) => o.id === orderId);
+    const unlockedCrop = nextListings.find((c) => c.id === order.cropListingId);
+    if (releasedOrder) void syncMarketerOrderToSupabase(releasedOrder);
+    if (unlockedCrop) void syncCropListingToSupabase(unlockedCrop);
   };
 
   const logoutRole = (

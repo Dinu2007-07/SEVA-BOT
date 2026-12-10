@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   CloudSun,
   CreditCard,
+  Loader2,
   Mic,
   MicOff,
   Send,
@@ -14,6 +15,7 @@ import {
   TrendingUp,
   Volume2,
 } from "lucide-react";
+import type { AiMode } from "@/app/api/ai/route";
 import {
   generateFarmerAiReply,
   getSpeechLocaleTag,
@@ -27,6 +29,7 @@ interface ChatMessage {
   id: string;
   sender: "ai" | "farmer";
   text: string;
+  source?: string;
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -53,6 +56,12 @@ interface SpeechRecognitionInstanceLike {
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionInstanceLike;
 
+const TOPIC_TO_MODE: Record<AiTopic, AiMode> = {
+  crop: "crop_recommendation",
+  market: "market_weather",
+  profit: "profit_optimization",
+};
+
 export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
   const { locale, t } = useTranslation();
   const { state, subscribeFarmerAiPlan } = useStore();
@@ -78,6 +87,7 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
   ]);
 
   const [question, setQuestion] = useState("");
+  const [loadingAi, setLoadingAi] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState(false);
@@ -100,18 +110,86 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
     (topic === "market" && hasMarketPlan) ||
     (topic === "profit" && hasProfitPlan);
 
+  const requestAiReply = async ({
+    mode,
+    prompt,
+    history,
+    fallbackTopic,
+  }: {
+    mode: AiMode;
+    prompt?: string;
+    history: ChatMessage[];
+    fallbackTopic: AiTopic;
+  }) => {
+    setLoadingAi(true);
+    try {
+      const res = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          language: locale,
+          cropContext: {
+            farmerName: farmer.fullName,
+            district: land?.district || farmer.city,
+            totalAcres: land?.totalAcres ?? 2,
+            cents: land?.cents ?? 0,
+            landInUse: land?.landInUse ?? 1.5,
+            primaryCrops: land?.primaryCrops ?? ["Paddy", "Banana"],
+          },
+          prompt: prompt ?? "",
+          history: history.map((m) => ({ sender: m.sender, text: m.text })),
+        }),
+      });
+      if (!res.ok) throw new Error("AI endpoint failed");
+      const data = (await res.json()) as { text?: string; source?: string };
+      const text =
+        data.text?.trim() ||
+        generateFarmerAiReply({
+          locale,
+          farmerName: farmer.fullName,
+          land,
+          topic: fallbackTopic,
+          question: prompt,
+        });
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-${Date.now()}`,
+          sender: "ai",
+          text,
+          source: data.source,
+        },
+      ]);
+    } catch {
+      const fallbackText = generateFarmerAiReply({
+        locale,
+        farmerName: farmer.fullName,
+        land,
+        topic: fallbackTopic,
+        question: prompt,
+      });
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-${Date.now()}`,
+          sender: "ai",
+          text: fallbackText,
+          source: "local-fallback",
+        },
+      ]);
+    } finally {
+      setLoadingAi(false);
+    }
+  };
+
   const handleSelectTopic = (nextTopic: AiTopic) => {
     setTopic(nextTopic);
-    const reply = generateFarmerAiReply({
-      locale,
-      farmerName: farmer.fullName,
-      land,
-      topic: nextTopic,
+    void requestAiReply({
+      mode: TOPIC_TO_MODE[nextTopic],
+      history: messages,
+      fallbackTopic: nextTopic,
     });
-    setMessages((prev) => [
-      ...prev,
-      { id: `ai-${Date.now()}`, sender: "ai", text: reply },
-    ]);
   };
 
   const handleListen = (msg: ChatMessage) => {
@@ -136,25 +214,21 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
 
   const sendFollowUp = (textToSend: string) => {
     const clean = textToSend.trim();
-    if (!clean) return;
+    if (!clean || loadingAi) return;
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       sender: "farmer",
       text: clean,
     };
-    const aiReply: ChatMessage = {
-      id: `ai-${Date.now() + 1}`,
-      sender: "ai",
-      text: generateFarmerAiReply({
-        locale,
-        farmerName: farmer.fullName,
-        land,
-        topic,
-        question: clean,
-      }),
-    };
-    setMessages((prev) => [...prev, userMsg, aiReply]);
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
     setQuestion("");
+    void requestAiReply({
+      mode: "chat",
+      prompt: clean,
+      history: nextHistory,
+      fallbackTopic: topic,
+    });
   };
 
   const handleVoiceMic = () => {
@@ -351,13 +425,23 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
                 {isTopicUnlocked && (
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2D6A4F]">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t.brand.name} AI</span>
+                    <span>
+                      {t.brand.name} AI
+                      {msg.source === "gemini-2.5-flash" ? " · Gemini" : ""}
+                    </span>
                   </span>
                 )}
               </div>
             )}
           </div>
         ))}
+
+        {loadingAi && (
+          <div className="flex items-center gap-2 rounded-3xl border border-[#B7DFC7] bg-[#FAF7F0] p-4 text-sm font-bold text-[#1B4332]">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <span>{t.brand.name} AI...</span>
+          </div>
+        )}
       </div>
 
       {/* Voice Mic + Follow-Up Chat Bar */}
@@ -378,7 +462,8 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
           <button
             type="button"
             onClick={handleVoiceMic}
-            className={`inline-flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-2xl px-5 text-base font-extrabold transition cursor-pointer ${
+            disabled={loadingAi}
+            className={`inline-flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-2xl px-5 text-base font-extrabold transition cursor-pointer disabled:opacity-50 ${
               listening
                 ? "bg-[#B91C1C] text-white animate-pulse"
                 : "bg-[#40916C] text-white hover:bg-[#2D6A4F]"
@@ -402,7 +487,8 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
 
           <button
             type="submit"
-            className="inline-flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-base font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+            disabled={loadingAi}
+            className="inline-flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-base font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer disabled:opacity-50"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             <span>{ai.sendBtn}</span>
