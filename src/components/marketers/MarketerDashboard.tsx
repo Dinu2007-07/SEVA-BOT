@@ -26,6 +26,18 @@ import type { CropListing, MarketerAccount } from "@/lib/types";
 
 type MarketerTab = "marketplace" | "orders";
 
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    if ((window as unknown as { Razorpay?: unknown }).Razorpay) return resolve(true);
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
   const { t } = useTranslation();
   const {
@@ -65,6 +77,8 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
     "UPI"
   );
   const [paidToast, setPaidToast] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   // Only verified farmer, active, non-expired listings
   const verifiedListings = state.cropListings.filter((crop) => {
@@ -112,6 +126,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
   const openOrderForListing = (listing: CropListing) => {
     setSelectedListing(listing);
     setActiveOrderId(null);
+    setPayError(null);
     setOrderQty(String(Math.min(100, listing.availableQuantityKg)));
     setTransportOption("sevabot_transporter");
     setFlowStep(1);
@@ -138,17 +153,109 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
     }
   };
 
-  const handlePayOrder = () => {
-    if (!liveActiveOrder || liveActiveOrder.status !== "ready_for_payment") {
-      return;
-    }
-    const res = payMarketerOrder(liveActiveOrder.id, payMethod);
+  const completeLocalOrder = (orderId: string) => {
+    const res = payMarketerOrder(orderId, payMethod);
     if (res.ok) {
       setSelectedListing(null);
       setActiveOrderId(null);
       setActiveTab("orders");
       setPaidToast(true);
       setTimeout(() => setPaidToast(false), 3500);
+    }
+  };
+
+  const handlePayOrder = async () => {
+    if (!liveActiveOrder || liveActiveOrder.status !== "ready_for_payment" || paying) {
+      return;
+    }
+    setPaying(true);
+    setPayError(null);
+
+    try {
+      const grandTotal =
+        liveActiveOrder.totalAmount + (liveActiveOrder.transportFare ?? 0);
+
+      const orderRes = await fetch("/api/razorpay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amountInRupees: grandTotal,
+          receipt: liveActiveOrder.id,
+          notes: {
+            crop: liveActiveOrder.cropName,
+            marketer: marketer.businessName,
+            method: payMethod,
+          },
+        }),
+      });
+
+      const orderData = await orderRes.json();
+
+      // Safe fallback if Razorpay env keys are missing in local dev
+      if (orderRes.status === 500 && orderData?.error === "Razorpay keys not configured") {
+        setPaying(false);
+        completeLocalOrder(liveActiveOrder.id);
+        return;
+      }
+
+      if (!orderRes.ok || !orderData?.orderId) {
+        setPayError(orderData?.error || "Could not start payment");
+        setPaying(false);
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        setPayError("Failed to load Razorpay Checkout");
+        setPaying(false);
+        return;
+      }
+
+      const RazorpayCtor = (
+        window as unknown as {
+          Razorpay: new (opts: Record<string, unknown>) => { open: () => void };
+        }
+      ).Razorpay;
+
+      const rzp = new RazorpayCtor({
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: "Seva Bot — GreenTech Innovations",
+        description: `${liveActiveOrder.cropName} (${liveActiveOrder.quantityKg} kg)`,
+        order_id: orderData.orderId,
+        prefill: {
+          name: marketer.businessName,
+          contact: marketer.phone,
+        },
+        theme: { color: "#1B4332" },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          const verifyRes = await fetch("/api/razorpay", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(response),
+          });
+          const verifyData = await verifyRes.json();
+          setPaying(false);
+          if (verifyData?.verified) {
+            completeLocalOrder(liveActiveOrder.id);
+          } else {
+            setPayError("Payment signature verification failed");
+          }
+        },
+        modal: {
+          ondismiss: () => setPaying(false),
+        },
+      });
+
+      rzp.open();
+    } catch {
+      setPayError("Payment failed. Please try again.");
+      setPaying(false);
     }
   };
 
@@ -196,30 +303,27 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
             <button
               type="button"
               onClick={() => setActiveTab("marketplace")}
-              className={`min-h-12 rounded-2xl border px-4 text-sm font-bold transition cursor-pointer ${
-                activeTab === "marketplace"
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                  : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
-              }`}
+              className={`min-h-12 rounded-2xl border px-4 text-sm font-bold transition cursor-pointer ${activeTab === "marketplace"
+                ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
+                : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                }`}
             >
               {md.tabs.marketplace}
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("orders")}
-              className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-bold transition cursor-pointer ${
-                activeTab === "orders"
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                  : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
-              }`}
+              className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-bold transition cursor-pointer ${activeTab === "orders"
+                ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
+                : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                }`}
             >
               <span>{md.tabs.orders}</span>
               <span
-                className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
-                  activeTab === "orders"
-                    ? "bg-[#52B788] text-[#0F291E]"
-                    : "bg-[#DFD7C4] text-[#1B261E]"
-                }`}
+                className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${activeTab === "orders"
+                  ? "bg-[#52B788] text-[#0F291E]"
+                  : "bg-[#DFD7C4] text-[#1B261E]"
+                  }`}
               >
                 {myOrders.length}
               </span>
@@ -239,6 +343,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                 onClick={() => {
                   setSelectedListing(null);
                   setActiveOrderId(null);
+                  setPayError(null);
                 }}
                 className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#DFD7C4] bg-white px-3 text-xs font-bold text-[#1B261E] cursor-pointer"
               >
@@ -256,11 +361,10 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
               ].map((s) => (
                 <div
                   key={s.num}
-                  className={`rounded-xl border px-2 py-2.5 ${
-                    flowStep >= s.num
-                      ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                      : "border-[#DFD7C4] bg-white text-[#4C5E52]"
-                  }`}
+                  className={`rounded-xl border px-2 py-2.5 ${flowStep >= s.num
+                    ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
+                    : "border-[#DFD7C4] bg-white text-[#4C5E52]"
+                    }`}
                 >
                   {s.label}
                 </div>
@@ -347,11 +451,10 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                       <button
                         type="button"
                         onClick={() => setTransportOption("sevabot_transporter")}
-                        className={`rounded-2xl border-2 p-4 text-left transition cursor-pointer ${
-                          transportOption === "sevabot_transporter"
-                            ? "border-[#1B4332] bg-[#E5F3EB]"
-                            : "border-[#DFD7C4] bg-[#FAF7F0]"
-                        }`}
+                        className={`rounded-2xl border-2 p-4 text-left transition cursor-pointer ${transportOption === "sevabot_transporter"
+                          ? "border-[#1B4332] bg-[#E5F3EB]"
+                          : "border-[#DFD7C4] bg-[#FAF7F0]"
+                          }`}
                       >
                         <div className="text-sm font-extrabold text-[#1B261E]">
                           {md.orderFlow.bookSevaBotTitle}
@@ -364,11 +467,10 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                       <button
                         type="button"
                         onClick={() => setTransportOption("farmer_requested")}
-                        className={`rounded-2xl border-2 p-4 text-left transition cursor-pointer ${
-                          transportOption === "farmer_requested"
-                            ? "border-[#B45309] bg-[#FFFBEB]"
-                            : "border-[#DFD7C4] bg-[#FAF7F0]"
-                        }`}
+                        className={`rounded-2xl border-2 p-4 text-left transition cursor-pointer ${transportOption === "farmer_requested"
+                          ? "border-[#B45309] bg-[#FFFBEB]"
+                          : "border-[#DFD7C4] bg-[#FAF7F0]"
+                          }`}
                       >
                         <div className="text-sm font-extrabold text-[#1B261E]">
                           {md.orderFlow.requestFarmerTitle}
@@ -460,470 +562,4 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
               <div className="rounded-2xl border border-[#DFD7C4] bg-white p-5 space-y-4">
                 {liveActiveOrder.status === "pending_farmer_price" ? (
                   <div className="space-y-4">
-                    <div className="rounded-2xl border border-[#FCD34D] bg-[#FFFBEB] p-5 text-[#78350F]">
-                      <div className="flex items-center gap-2 text-base font-extrabold text-[#92400E]">
-                        <Lock className="h-5 w-5" aria-hidden="true" />
-                        <span>{md.orderFlow.lockedTitle}</span>
-                      </div>
-                      <p className="mt-2 text-sm">{md.orderFlow.lockedDesc}</p>
-                      <div className="mt-3 text-xs font-bold">
-                        {liveActiveOrder.cropName} · {liveActiveOrder.quantityKg}{" "}
-                        kg · ₹{liveActiveOrder.agreedPricePerKg}/kg
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled
-                      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#DFD7C4] px-6 text-sm font-extrabold text-[#4C5E52] cursor-not-allowed"
-                    >
-                      <Lock className="h-4 w-4" aria-hidden="true" />
-                      <span>{md.orderFlow.confirmPayBtn}</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="rounded-2xl bg-[#FAF7F0] border border-[#DFD7C4] p-4 space-y-1.5 text-sm">
-                      <div className="flex justify-between font-bold text-[#1B261E]">
-                        <span>
-                          {liveActiveOrder.cropName} ({liveActiveOrder.quantityKg}{" "}
-                          kg × ₹{liveActiveOrder.agreedPricePerKg})
-                        </span>
-                        <span>
-                          ₹{liveActiveOrder.totalAmount.toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                      {(liveActiveOrder.transportFare ?? 0) > 0 && (
-                        <div className="flex justify-between text-xs font-semibold text-[#4C5E52]">
-                          <span>
-                            {md.orderFlow.transportFare} (
-                            {liveActiveOrder.vehicleType})
-                          </span>
-                          <span>
-                            ₹
-                            {(liveActiveOrder.transportFare ?? 0).toLocaleString(
-                              "en-IN"
-                            )}
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex justify-between border-t border-[#DFD7C4] pt-2 text-lg font-extrabold text-[#1B4332]">
-                        <span>{md.orderFlow.grandTotalLabel}</span>
-                        <span>
-                          ₹
-                          {(
-                            liveActiveOrder.totalAmount +
-                            (liveActiveOrder.transportFare ?? 0)
-                          ).toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-2 rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] px-4 py-3 text-xs font-bold text-[#1B4332]">
-                      <ShieldCheck
-                        className="mt-0.5 h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{md.orderFlow.escrowNotice}</span>
-                    </div>
-
-                    <div>
-                      <div className="mb-1.5 text-xs font-bold uppercase text-[#4C5E52]">
-                        {md.orderFlow.paymentMethodLabel}
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {(["UPI", "Card", "NetBanking"] as const).map(
-                          (method) => (
-                            <button
-                              key={method}
-                              type="button"
-                              onClick={() => setPayMethod(method)}
-                              className={`min-h-10 rounded-xl border px-4 text-xs font-extrabold cursor-pointer ${
-                                payMethod === method
-                                  ? "border-[#1B4332] bg-[#1B4332] text-white"
-                                  : "border-[#DFD7C4] bg-[#FAF7F0] text-[#1B261E]"
-                              }`}
-                            >
-                              {method}
-                            </button>
-                          )
-                        )}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handlePayOrder}
-                      className="flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-base font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
-                    >
-                      <CreditCard
-                        className="h-5 w-5 text-[#52B788]"
-                        aria-hidden="true"
-                      />
-                      <span>{md.orderFlow.confirmPayBtn}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Tab 1: Crop Marketplace (Expired Listings Auto-Hidden) */}
-        {activeTab === "marketplace" && (
-          <section className="space-y-5">
-            {/* Filters */}
-            <div className="grid gap-3 rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-4 sm:grid-cols-3">
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#4C5E52]"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  value={searchCrop}
-                  onChange={(e) => setSearchCrop(e.target.value)}
-                  placeholder={md.filters.searchPlaceholder}
-                  className="min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white pl-10 pr-3 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
-                />
-              </div>
-              <select
-                value={districtFilter}
-                onChange={(e) => setDistrictFilter(e.target.value)}
-                className={inputCls}
-              >
-                <option value="all">{md.filters.allDistricts}</option>
-                {districts.map((dist) => (
-                  <option key={dist} value={dist}>
-                    {dist}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                min={1}
-                value={maxPriceFilter}
-                onChange={(e) => setMaxPriceFilter(e.target.value)}
-                placeholder={md.filters.maxPriceLabel}
-                className={inputCls}
-              />
-            </div>
-
-            {filteredListings.length === 0 ? (
-              <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-8 text-center text-sm font-semibold text-[#4C5E52]">
-                {md.marketplace.empty}
-              </div>
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {filteredListings.map((crop) => {
-                  const farmer = state.farmers.find(
-                    (f) => f.id === crop.farmerId
-                  );
-                  const expLabel = new Date(crop.expiresAt).toLocaleDateString();
-
-                  return (
-                    <article
-                      key={crop.id}
-                      className="flex flex-col justify-between rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 shadow-xs"
-                    >
-                      <div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F3EB] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]">
-                            <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                            {md.marketplace.verifiedFarmer}
-                          </span>
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                              crop.transportAvailable
-                                ? "bg-[#DCFCE7] text-[#166534]"
-                                : "bg-[#FEF3C7] text-[#92400E]"
-                            }`}
-                          >
-                            <Truck className="h-3 w-3" aria-hidden="true" />
-                            {crop.transportAvailable
-                              ? md.marketplace.transportYes
-                              : md.marketplace.transportNo}
-                          </span>
-                        </div>
-
-                        <h3 className="mt-3 flex items-center gap-2 text-lg font-extrabold text-[#1B261E]">
-                          <Sprout
-                            className="h-5 w-5 text-[#40916C]"
-                            aria-hidden="true"
-                          />
-                          <span>{crop.cropName}</span>
-                        </h3>
-
-                        <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#4C5E52]">
-                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {farmer?.fullName} · {crop.district}
-                          </span>
-                        </p>
-
-                        <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#2D6A4F]">
-                          <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {md.marketplace.validUntil}: {expLabel}
-                          </span>
-                        </p>
-
-                        <div className="mt-4 flex items-end justify-between rounded-2xl border border-[#DFD7C4] bg-white px-4 py-3">
-                          <div>
-                            <div className="text-[11px] font-bold text-[#4C5E52]">
-                              {md.marketplace.availableQty}
-                            </div>
-                            <div className="text-base font-extrabold text-[#1B261E]">
-                              {crop.availableQuantityKg} kg
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-2xl font-extrabold text-[#1B4332]">
-                              ₹{crop.expectedPricePerKg}
-                              <span className="text-xs font-semibold text-[#4C5E52]">
-                                /kg
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => openOrderForListing(crop)}
-                        className="mt-4 min-h-12 w-full rounded-2xl bg-[#1B4332] px-5 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
-                      >
-                        {md.marketplace.orderBtn}
-                      </button>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Tab 2: My Orders, Escrow Verification & Auto-SMS Alerts */}
-        {activeTab === "orders" && (
-          <section className="space-y-4">
-            {paidToast && (
-              <div className="flex items-center gap-2 rounded-2xl bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]">
-                <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" aria-hidden="true" />
-                <span>{md.orderFlow.paidToast}</span>
-              </div>
-            )}
-
-            {mySmsAlerts.length > 0 && (
-              <div className="rounded-3xl border border-[#FCA5A5] bg-[#FEF2F2] p-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase text-[#991B1B]">
-                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                  <span>{md.orders.autoSmsTitle}</span>
-                </div>
-                {mySmsAlerts.map((sms) => (
-                  <p key={sms.id} className="text-xs font-semibold text-[#1B261E]">
-                    {sms.message}
-                  </p>
-                ))}
-              </div>
-            )}
-
-            {myOrders.length === 0 ? (
-              <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-8 text-center text-sm font-semibold text-[#4C5E52]">
-                {md.orders.empty}
-              </div>
-            ) : (
-              myOrders.map((ord) => {
-                const farmer = state.farmers.find((f) => f.id === ord.farmerId);
-                const isLocked = ord.status === "pending_farmer_price";
-                const isReady = ord.status === "ready_for_payment";
-                const isCancelled = ord.status === "cancelled_by_farmer";
-                const isPaidOrMore =
-                  ord.status === "paid" ||
-                  ord.status === "in_transit" ||
-                  ord.status === "delivered";
-
-                const canVerifyAndRelease =
-                  ord.escrowStatus === "escrow_hold" &&
-                  (ord.status === "delivered" ||
-                    (ord.transportMode === "farmer_provided" &&
-                      ord.status === "paid"));
-
-                const stageIdx =
-                  ord.status === "delivered"
-                    ? 4
-                    : ord.status === "in_transit"
-                    ? 3
-                    : ord.status === "paid"
-                    ? 2
-                    : 1;
-
-                return (
-                  <article
-                    key={ord.id}
-                    className={`rounded-3xl border p-5 sm:p-6 shadow-xs space-y-4 ${
-                      isCancelled
-                        ? "border-[#FCA5A5] bg-[#FEF2F2]"
-                        : "border-[#DFD7C4] bg-[#FAF7F0]"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${
-                              isCancelled
-                                ? "bg-[#FEE2E2] text-[#991B1B]"
-                                : isLocked
-                                ? "bg-[#FEF3C7] text-[#92400E]"
-                                : isReady
-                                ? "bg-[#DCFCE7] text-[#166534]"
-                                : "bg-[#E5F3EB] text-[#1B4332]"
-                            }`}
-                          >
-                            {isLocked && (
-                              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
-                            <span>{md.orders.status[ord.status]}</span>
-                          </span>
-
-                          {ord.escrowStatus === "escrow_hold" && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold text-[#92400E]">
-                              <ShieldCheck
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                              {md.orders.escrowHoldTag}
-                            </span>
-                          )}
-                          {ord.escrowStatus === "released" && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-extrabold text-[#166534]">
-                              <CheckCircle2
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                              {md.orders.escrowReleasedTag}
-                            </span>
-                          )}
-                        </div>
-
-                        <h3 className="mt-2 text-lg font-extrabold text-[#1B261E]">
-                          {ord.cropName} · {ord.quantityKg} kg
-                        </h3>
-                        <p className="text-xs font-semibold text-[#4C5E52]">
-                          {farmer?.fullName} · ₹{ord.agreedPricePerKg}/kg
-                        </p>
-                      </div>
-
-                      <div className="text-right">
-                        <div className="text-xl font-extrabold text-[#1B4332]">
-                          ₹
-                          {(
-                            ord.totalAmount + (ord.transportFare ?? 0)
-                          ).toLocaleString("en-IN")}
-                        </div>
-                        {(isLocked || isReady) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedListing(null);
-                              setActiveOrderId(ord.id);
-                              setFlowStep(3);
-                            }}
-                            className={`mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold cursor-pointer ${
-                              isLocked
-                                ? "bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]"
-                                : "bg-[#1B4332] text-[#FAF7F0] hover:bg-[#245741]"
-                            }`}
-                          >
-                            {isLocked ? (
-                              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                            ) : (
-                              <CreditCard
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span>{md.orders.resumePayBtn}</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {isCancelled && (
-                      <div className="rounded-2xl border border-[#FCA5A5] bg-white p-3.5 text-xs font-semibold text-[#991B1B]">
-                        {md.orders.cancelledPenaltyNote
-                          .replace("{penalty}", String(ord.penaltyAmount ?? 0))
-                          .replace(
-                            "{tr}",
-                            String(ord.transporterPenaltyShare ?? 0)
-                          )
-                          .replace(
-                            "{ad}",
-                            String(ord.adminPenaltyShare ?? 0)
-                          )}
-                      </div>
-                    )}
-
-                    {/* Live Order Tracking Stepper + Escrow Release */}
-                    {isPaidOrMore && (
-                      <div className="space-y-3">
-                        <div className="grid grid-cols-2 gap-2 text-center text-xs font-extrabold sm:grid-cols-4">
-                          {[
-                            { idx: 1, label: md.orders.tracking.placed },
-                            { idx: 2, label: md.orders.tracking.packed },
-                            { idx: 3, label: md.orders.tracking.inTransit },
-                            { idx: 4, label: md.orders.tracking.delivered },
-                          ].map((stage) => (
-                            <div
-                              key={stage.idx}
-                              className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2 ${
-                                stageIdx >= stage.idx
-                                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                                  : "border-[#DFD7C4] bg-white text-[#4C5E52]"
-                              }`}
-                            >
-                              <Package
-                                className="h-3 w-3 shrink-0"
-                                aria-hidden="true"
-                              />
-                              <span className="truncate">{stage.label}</span>
-                            </div>
-                          ))}
-                        </div>
-
-                        {ord.transporterQualityChecked && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#B7DFC7] bg-white px-4 py-2.5 text-xs">
-                            <span className="font-bold text-[#1B4332]">
-                              {md.orders.qualityProofPassed}:{" "}
-                              {ord.deliveryPhotoRef ?? "Verified"}
-                            </span>
-                          </div>
-                        )}
-
-                        {canVerifyAndRelease && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              verifyMarketerDeliveryAndReleaseEscrow(ord.id)
-                            }
-                            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-5 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
-                          >
-                            <ShieldCheck
-                              className="h-4 w-4 text-[#52B788]"
-                              aria-hidden="true"
-                            />
-                            <span>{md.orders.verifyReleaseEscrowBtn}</span>
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </article>
-                );
-              })
-            )}
-          </section>
-        )}
-      </main>
-    </div>
-  );
-}
+                    <div className="rounded-2xl border border-[#FCD34D] bg-
