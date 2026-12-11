@@ -23,6 +23,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <I18nProvider>
           <StoreProvider>{children}</StoreProvider>
         </I18nProvider>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js')})}`,
+          }}
+        />
       </body>
     </html>
   );
