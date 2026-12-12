@@ -22,6 +22,7 @@ import {
   type AiTopic,
 } from "@/lib/farmerAi";
 import { useTranslation } from "@/lib/i18n";
+import { startRazorpayCheckout } from "@/lib/razorpayClient";
 import { useStore } from "@/lib/store";
 import type { FarmerAccount } from "@/lib/types";
 
@@ -91,6 +92,8 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState(false);
+  const [subscribing, setSubscribing] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const hasMarketPlan = state.aiSubscriptions.some(
     (s) =>
@@ -272,6 +275,47 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
       : "Profit Optimization";
   const activePaidPrice = topic === "market" ? 149 : 199;
 
+  const handleSubscribePaidPlan = async () => {
+    setPayError(null);
+    setSubscribing(true);
+    const activatePlan = () => {
+      subscribeFarmerAiPlan(
+        farmer.id,
+        activePaidPlanName,
+        activePaidPrice,
+        payMethod
+      );
+      setSubscribing(false);
+    };
+
+    await startRazorpayCheckout({
+      amountInRupees: activePaidPrice,
+      description: `${activePaidPlanName} (Monthly)`,
+      receipt: `ai_${farmer.id.slice(0, 8)}_${Date.now()}`,
+      notes: {
+        farmerId: farmer.id,
+        planName: activePaidPlanName,
+        paymentMethod: payMethod,
+      },
+      prefill: {
+        name: farmer.fullName,
+      },
+      onSuccess: () => {
+        activatePlan();
+      },
+      onFallback: () => {
+        activatePlan();
+      },
+      onDismiss: () => {
+        setSubscribing(false);
+      },
+      onError: (message) => {
+        setSubscribing(false);
+        setPayError(message);
+      },
+    });
+  };
+
   return (
     <div className="space-y-5">
       {/* 3 Color-Coded AI Feature Pills */}
@@ -365,21 +409,18 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
 
           <button
             type="button"
-            onClick={() =>
-              subscribeFarmerAiPlan(
-                farmer.id,
-                activePaidPlanName,
-                activePaidPrice,
-                payMethod
-              )
-            }
+            disabled={subscribing}
+            onClick={() => void handleSubscribePaidPlan()}
             className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
           >
-            <CreditCard className="h-4 w-4 text-[#52B788]" aria-hidden="true" />
+            {subscribing ? <Loader2 className="h-4 w-4 animate-spin text-[#52B788]" aria-hidden="true" /> : <CreditCard className="h-4 w-4 text-[#52B788]" aria-hidden="true" />}
             <span>
               {ai.unlockPlanBtn.replace("{price}", String(activePaidPrice))}
             </span>
           </button>
+          {payError && (
+            <p className="text-xs font-bold text-red-700">{payError}</p>
+          )}
         </div>
       )}
 
