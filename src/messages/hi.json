@@ -39,7 +39,9 @@
     "invalid_pin": "गलत 4-अंकीय PIN। शेष प्रयास: {attempts}।",
     "invalid_admin_credentials": "अमान्य सुपर-एडमिन ID/ईमेल, पासवर्ड या सुरक्षा PIN।",
     "invalid_pickup_otp": "गलत 4-अंकीय किसान पिकअप OTP। कृपया किसान से जांचें।",
-    "consent_required": "पंजीकरण के लिए कृपया गोपनीयता नीति, शर्तें और रद्दीकरण नियम स्वीकार करें।"
+    "consent_required": "पंजीकरण के लिए कृपया गोपनीयता नीति, शर्तें और रद्दीकरण नियम स्वीकार करें।",
+    "otp_send_failed": "OTP भेजा नहीं जा सका। कृपया अपना नंबर/ईमेल जांचें।",
+    "supabase_session_required": "कृपया पहले अपना ईमेल OTP सत्र सत्यापित करें।"
   },
   "auth": {
     "sendOtp": "OTP प्राप्त करें",
@@ -47,6 +49,7 @@
     "verifyOtp": "OTP सत्यापित करें",
     "otpLabel": "6-अंकीय OTP",
     "otpSentBanner": "OTP भेजा गया! डेमो कोड: 123456",
+    "otpSentLiveBanner": "SMS द्वारा OTP भेजा गया! 6-अंकीय सत्यापन कोड दर्ज करें।",
     "otpVerifiedBanner": "OTP सत्यापित",
     "phoneLabel": "फ़ोन नंबर",
     "phonePlaceholder": "10-अंकीय मोबाइल नंबर",
@@ -92,6 +95,7 @@
       "emailPlaceholder": "collector@tn.gov.in",
       "checkEmailBtn": "आधिकारिक ईमेल जांचें",
       "newDeviceNotice": "नया डिवाइस पाया गया। पहले ईमेल OTP सत्यापित करें।",
+      "emailOtpSentLive": "ईमेल OTP भेजा गया! अपने इनबॉक्स में प्राप्त कोड दर्ज करें।",
       "trustedDeviceNotice": "विश्वसनीय डिवाइस। अपना 4-अंकीय सुरक्षा PIN दर्ज करें।",
       "emailOtpLabel": "ईमेल OTP",
       "pinLabel": "4-अंकीय सुरक्षा PIN",

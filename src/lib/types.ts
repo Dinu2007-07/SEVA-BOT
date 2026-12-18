@@ -255,6 +255,7 @@ export interface OverproductionAlert {
 
 export interface UserReport {
   id: string;
+  reporterId?: string;
   reporterRole: "farmer" | "transporter" | "marketer" | "government";
   reporterName: string;
   reporterPhone: string;

@@ -19,6 +19,7 @@ import { useTranslation, type Messages } from "@/lib/i18n";
 import { getRoleConfig, ROLES, type RoleId } from "@/lib/roles";
 import { DEMO_OTP } from "@/lib/seedData";
 import { useStore } from "@/lib/store";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import type { VerificationStatus } from "@/lib/types";
 
 export function formatAuthError(
@@ -76,7 +77,11 @@ export function AuthShell({
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#E5F3EB] px-3 py-1.5 text-xs font-semibold text-[#1B4332]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t.common.step1Notice}</span>
+                <span>
+                  {isSupabaseConfigured
+                    ? t.common.onlinePaymentsOnly
+                    : t.common.step1Notice}
+                </span>
               </span>
             </div>
 
@@ -145,7 +150,7 @@ interface PhoneOtpFieldProps {
   phone: string;
   onPhoneChange: (val: string) => void;
   otpVerified: boolean;
-  onOtpVerified: () => void;
+  onOtpVerified: (uid?: string | null) => void;
   large?: boolean;
   onError: (msg: string | null) => void;
 }
@@ -159,32 +164,46 @@ export function PhoneOtpField({
   onError,
 }: PhoneOtpFieldProps) {
   const { t } = useTranslation();
-  const { verifyOtpCode } = useStore();
+  const { sendPhoneOtp, verifyPhoneOtp } = useStore();
   const [otpSent, setOtpSent] = useState(false);
   const [otpInput, setOtpInput] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const cleanDigits = phone.replace(/\D/g, "");
   const inputCls = large
     ? "min-h-13 w-full rounded-2xl border border-[#CFC5B0] bg-white px-4 text-lg font-semibold text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
     : "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
 
-  const handleSendOtp = () => {
-    if (cleanDigits.length !== 10) {
-      onError(t.authErrors.invalid_phone);
+  const handleSendOtp = async () => {
+    if (cleanDigits.length !== 10 || busy) {
+      if (cleanDigits.length !== 10) onError(t.authErrors.invalid_phone);
+      return;
+    }
+    setBusy(true);
+    const res = await sendPhoneOtp(cleanDigits);
+    setBusy(false);
+    if (!res.ok) {
+      onError(formatAuthError(t, res.errorCode));
       return;
     }
     onError(null);
     setOtpSent(true);
-    setOtpInput(DEMO_OTP);
+    if (!isSupabaseConfigured && res.data.demo) {
+      setOtpInput(DEMO_OTP);
+    }
   };
 
-  const handleVerify = () => {
-    if (!verifyOtpCode(otpInput)) {
-      onError(t.authErrors.invalid_otp);
+  const handleVerify = async () => {
+    if (busy) return;
+    setBusy(true);
+    const res = await verifyPhoneOtp(cleanDigits, otpInput);
+    setBusy(false);
+    if (!res.ok) {
+      onError(formatAuthError(t, res.errorCode));
       return;
     }
     onError(null);
-    onOtpVerified();
+    onOtpVerified(res.data.uid);
   };
 
   return (
@@ -208,10 +227,11 @@ export function PhoneOtpField({
           {!otpVerified && (
             <button
               type="button"
-              onClick={handleSendOtp}
+              disabled={busy}
+              onClick={() => void handleSendOtp()}
               className={`${
                 large ? "min-h-13 px-6 text-base" : "min-h-11 px-4 text-sm"
-              } shrink-0 rounded-2xl bg-[#2D6A4F] font-bold text-[#FAF7F0] transition hover:bg-[#1B4332] cursor-pointer`}
+              } shrink-0 rounded-2xl bg-[#2D6A4F] font-bold text-[#FAF7F0] transition hover:bg-[#1B4332] disabled:opacity-50 cursor-pointer`}
             >
               {otpSent ? t.auth.resendOtp : t.auth.sendOtp}
             </button>
@@ -222,7 +242,9 @@ export function PhoneOtpField({
       {otpSent && !otpVerified && (
         <div className="rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-4 space-y-2.5">
           <p className="text-xs font-bold text-[#1B4332]">
-            {t.auth.otpSentBanner}
+            {isSupabaseConfigured
+              ? t.auth.otpSentLiveBanner
+              : t.auth.otpSentBanner}
           </p>
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <input
@@ -236,10 +258,11 @@ export function PhoneOtpField({
             />
             <button
               type="button"
-              onClick={handleVerify}
+              disabled={busy}
+              onClick={() => void handleVerify()}
               className={`${
                 large ? "min-h-13 px-6 text-base" : "min-h-11 px-5 text-sm"
-              } shrink-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#1B4332] font-bold text-[#FAF7F0] transition hover:bg-[#122D21] cursor-pointer`}
+              } shrink-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#1B4332] font-bold text-[#FAF7F0] transition hover:bg-[#122D21] disabled:opacity-50 cursor-pointer`}
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               <span>{t.auth.verifyOtp}</span>
@@ -314,29 +337,31 @@ export function PendingVerificationCard({
         </div>
       </div>
 
-      {/* Demo Helper */}
-      <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
-        <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
-          {t.common.demoHelperTitle}
+      {/* Demo Helper (only when Supabase is NOT configured) */}
+      {!isSupabaseConfigured && (
+        <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+            {t.common.demoHelperTitle}
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => setVerificationStatus(roleType, entityId, "verified")}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#1B4332] px-4 py-2 text-xs font-bold text-[#FAF7F0] transition hover:bg-[#245741] cursor-pointer"
+            >
+              <BadgeCheck className="h-4 w-4 text-[#52B788]" aria-hidden="true" />
+              <span>{t.common.simulateAdminApprove}</span>
+            </button>
+            <Link
+              href="/admin"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#DFD7C4] bg-[#FAF7F0] px-4 py-2 text-xs font-bold text-[#1B261E] transition hover:bg-[#EBE3D2]"
+            >
+              <ShieldCheck className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+              <span>{t.common.goToAdmin}</span>
+            </Link>
+          </div>
         </div>
-        <div className="mt-2.5 flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            onClick={() => setVerificationStatus(roleType, entityId, "verified")}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#1B4332] px-4 py-2 text-xs font-bold text-[#FAF7F0] transition hover:bg-[#245741] cursor-pointer"
-          >
-            <BadgeCheck className="h-4 w-4 text-[#52B788]" aria-hidden="true" />
-            <span>{t.common.simulateAdminApprove}</span>
-          </button>
-          <Link
-            href="/admin"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#DFD7C4] bg-[#FAF7F0] px-4 py-2 text-xs font-bold text-[#1B261E] transition hover:bg-[#EBE3D2]"
-          >
-            <ShieldCheck className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
-            <span>{t.common.goToAdmin}</span>
-          </Link>
-        </div>
-      </div>
+      )}
 
       <button
         type="button"

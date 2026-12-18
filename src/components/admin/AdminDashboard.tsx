@@ -21,6 +21,7 @@ import { SafetyReportsTab } from "@/components/admin/SafetyReportsTab";
 import { VerificationRequestsTab } from "@/components/admin/VerificationRequestsTab";
 import { useTranslation } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 type AdminTab = "verification" | "ratesPayments" | "safetyReports";
 
@@ -98,14 +99,16 @@ export function AdminDashboard() {
                 </select>
               </div>
 
-              <button
-                type="button"
-                onClick={resetDemoData}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#DFD7C4] bg-[#F4EFE4] px-3 py-2 text-xs font-bold text-[#1B261E] hover:bg-[#EBE3D2] cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t.common.resetDemo}</span>
-              </button>
+              {!isSupabaseConfigured && (
+                <button
+                  type="button"
+                  onClick={resetDemoData}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#DFD7C4] bg-[#F4EFE4] px-3 py-2 text-xs font-bold text-[#1B261E] hover:bg-[#EBE3D2] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t.common.resetDemo}</span>
+                </button>
+              )}
 
               <button
                 type="button"

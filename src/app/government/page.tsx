@@ -18,16 +18,19 @@ import { GovernmentDashboard } from "@/components/government/GovernmentDashboard
 import { useTranslation } from "@/lib/i18n";
 import { DEMO_OTP } from "@/lib/seedData";
 import { useStore } from "@/lib/store";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { getAuthenticatedSupabaseUid } from "@/lib/supabaseSync";
 
 export default function GovernmentAuthPage() {
   const { t } = useTranslation();
   const {
     activeGovt,
-    checkGovtEmail,
+    checkGovtEmailAsync,
+    sendGovtEmailOtp,
+    verifyGovtEmailOtp,
     trustGovtDevice,
-    verifyGovtPin,
+    verifyGovtPinAsync,
     unlockGovtDemoLock,
-    verifyOtpCode,
   } = useStore();
 
   const [stage, setStage] = useState<"email" | "email_otp" | "pin">("email");
@@ -36,6 +39,7 @@ export default function GovernmentAuthPage() {
   const [pinInput, setPinInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPinLocked, setIsPinLocked] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const g = t.auth.government;
   const inputCls =
@@ -45,15 +49,38 @@ export default function GovernmentAuthPage() {
     return <GovernmentDashboard official={activeGovt} />;
   }
 
-  const handleCheckEmail = (e: React.FormEvent) => {
+  const handleCheckEmail = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = checkGovtEmail(email);
+    if (busy) return;
+    setBusy(true);
+    const res = await checkGovtEmailAsync(email);
     if (!res.ok) {
+      setBusy(false);
       setError(formatAuthError(t, res.errorCode));
       return;
     }
     setError(null);
     setIsPinLocked(false);
+
+    if (isSupabaseConfigured) {
+      const uid = await getAuthenticatedSupabaseUid();
+      if (res.data.needsEmailOtp || !uid) {
+        const otpRes = await sendGovtEmailOtp(email);
+        setBusy(false);
+        if (!otpRes.ok) {
+          setError(formatAuthError(t, otpRes.errorCode));
+          return;
+        }
+        setOtpInput("");
+        setStage("email_otp");
+        return;
+      }
+      setBusy(false);
+      setStage("pin");
+      return;
+    }
+
+    setBusy(false);
     if (res.data.needsEmailOtp) {
       setOtpInput(DEMO_OTP);
       setStage("email_otp");
@@ -62,10 +89,14 @@ export default function GovernmentAuthPage() {
     }
   };
 
-  const handleVerifyEmailOtp = (e: React.FormEvent) => {
+  const handleVerifyEmailOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!verifyOtpCode(otpInput)) {
-      setError(t.authErrors.invalid_otp);
+    if (busy) return;
+    setBusy(true);
+    const res = await verifyGovtEmailOtp(email, otpInput);
+    setBusy(false);
+    if (!res.ok) {
+      setError(formatAuthError(t, res.errorCode));
       return;
     }
     trustGovtDevice(email);
@@ -73,9 +104,12 @@ export default function GovernmentAuthPage() {
     setStage("pin");
   };
 
-  const handleVerifyPin = (e: React.FormEvent) => {
+  const handleVerifyPin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = verifyGovtPin(email, pinInput);
+    if (busy) return;
+    setBusy(true);
+    const res = await verifyGovtPinAsync(email, pinInput);
+    setBusy(false);
     if (!res.ok) {
       setIsPinLocked(res.errorCode === "pin_locked");
       setError(formatAuthError(t, res.errorCode, res.meta));
@@ -95,7 +129,10 @@ export default function GovernmentAuthPage() {
       <ErrorBanner message={error} />
 
       {stage === "email" && (
-        <form onSubmit={handleCheckEmail} className="mt-4 space-y-4">
+        <form
+          onSubmit={(e) => void handleCheckEmail(e)}
+          className="mt-4 space-y-4"
+        >
           <div>
             <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
               <Mail className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
@@ -112,7 +149,8 @@ export default function GovernmentAuthPage() {
 
           <button
             type="submit"
-            className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-5 text-sm font-bold text-[#FAF7F0] transition hover:bg-[#245741] cursor-pointer"
+            disabled={busy}
+            className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-5 text-sm font-bold text-[#FAF7F0] transition hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
           >
             {g.checkEmailBtn}
           </button>
@@ -120,10 +158,15 @@ export default function GovernmentAuthPage() {
       )}
 
       {stage === "email_otp" && (
-        <form onSubmit={handleVerifyEmailOtp} className="mt-4 space-y-4">
+        <form
+          onSubmit={(e) => void handleVerifyEmailOtp(e)}
+          className="mt-4 space-y-4"
+        >
           <div className="rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-4 text-xs font-semibold text-[#1B4332]">
             <div>{g.newDeviceNotice}</div>
-            <div className="mt-1 font-bold">{t.auth.otpSentBanner}</div>
+            <div className="mt-1 font-bold">
+              {isSupabaseConfigured ? g.emailOtpSentLive : t.auth.otpSentBanner}
+            </div>
           </div>
 
           <div>
@@ -153,7 +196,8 @@ export default function GovernmentAuthPage() {
             </button>
             <button
               type="submit"
-              className="min-h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-5 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+              disabled={busy}
+              className="min-h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-5 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               <span>{t.auth.verifyOtp}</span>
@@ -163,7 +207,10 @@ export default function GovernmentAuthPage() {
       )}
 
       {stage === "pin" && (
-        <form onSubmit={handleVerifyPin} className="mt-4 space-y-4">
+        <form
+          onSubmit={(e) => void handleVerifyPin(e)}
+          className="mt-4 space-y-4"
+        >
           <div className="rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-4 text-xs font-semibold text-[#1B4332]">
             {g.trustedDeviceNotice} ({email})
           </div>
@@ -198,14 +245,15 @@ export default function GovernmentAuthPage() {
             </button>
             <button
               type="submit"
-              className="min-h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-5 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+              disabled={busy}
+              className="min-h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-5 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               <span>{g.pinSubmitBtn}</span>
             </button>
           </div>
 
-          {isPinLocked && (
+          {!isSupabaseConfigured && isPinLocked && (
             <button
               type="button"
               onClick={() => {
@@ -222,36 +270,38 @@ export default function GovernmentAuthPage() {
         </form>
       )}
 
-      {/* Demo Helper */}
-      <div className="mt-6 rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
-        <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
-          {t.common.demoHelperTitle}
+      {/* Demo Helper (only when Supabase is NOT configured) */}
+      {!isSupabaseConfigured && (
+        <div className="mt-6 rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+            {t.common.demoHelperTitle}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("collector@tn.gov.in");
+                setStage("email");
+                setError(null);
+              }}
+              className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
+            >
+              collector@tn.gov.in (New Device · PIN: 1234)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("fpo.officer@nic.in");
+                setStage("email");
+                setError(null);
+              }}
+              className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#1B261E] border border-[#DFD7C4] hover:bg-[#EBE3D2] cursor-pointer"
+            >
+              fpo.officer@nic.in (PIN: 4321)
+            </button>
+          </div>
         </div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("collector@tn.gov.in");
-              setStage("email");
-              setError(null);
-            }}
-            className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
-          >
-            collector@tn.gov.in (New Device · PIN: 1234)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("fpo.officer@nic.in");
-              setStage("email");
-              setError(null);
-            }}
-            className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#1B261E] border border-[#DFD7C4] hover:bg-[#EBE3D2] cursor-pointer"
-          >
-            fpo.officer@nic.in (PIN: 4321)
-          </button>
-        </div>
-      </div>
+      )}
     </AuthShell>
   );
 }

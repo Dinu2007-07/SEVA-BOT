@@ -39,7 +39,9 @@
     "invalid_pin": "தவறான 4-இலக்க PIN. மீதமுள்ள முயற்சிகள்: {attempts}.",
     "invalid_admin_credentials": "தவறான நிர்வாக ID/மின்னஞ்சல், கடவுச்சொல் அல்லது PIN.",
     "invalid_pickup_otp": "தவறான 4-இலக்க விவசாயி பிக்கப் OTP. விவசாயியிடம் சரிபார்க்கவும்.",
-    "consent_required": "பதிவு செய்ய தனியுரிமைக் கொள்கை, விதிமுறைகள் & ரத்து விதிகளை ஏற்கவும்."
+    "consent_required": "பதிவு செய்ய தனியுரிமைக் கொள்கை, விதிமுறைகள் & ரத்து விதிகளை ஏற்கவும்.",
+    "otp_send_failed": "OTP அனுப்ப முடியவில்லை. உங்கள் எண்/மின்னஞ்சலைச் சரிபார்க்கவும்.",
+    "supabase_session_required": "முதலில் உங்கள் மின்னஞ்சல் OTP-ஐச் சரிபார்க்கவும்."
   },
   "auth": {
     "sendOtp": "OTP பெறுக",
@@ -47,6 +49,7 @@
     "verifyOtp": "OTP சரிபார்",
     "otpLabel": "6-இலக்க OTP",
     "otpSentBanner": "OTP அனுப்பப்பட்டது! டெமோ எண்: 123456",
+    "otpSentLiveBanner": "SMS மூலம் OTP அனுப்பப்பட்டது! 6-இலக்கக் குறியீட்டை உள்ளிடவும்.",
     "otpVerifiedBanner": "OTP சரிபார்க்கப்பட்டது",
     "phoneLabel": "தொலைபேசி எண்",
     "phonePlaceholder": "10-இலக்க எண்",
@@ -92,6 +95,7 @@
       "emailPlaceholder": "collector@tn.gov.in",
       "checkEmailBtn": "மின்னஞ்சலை சரிபார்",
       "newDeviceNotice": "புதிய சாதனம் கண்டறியப்பட்டது. முதலில் மின்னஞ்சல் OTP சரிபார்க்கவும்.",
+      "emailOtpSentLive": "மின்னஞ்சலுக்கு OTP அனுப்பப்பட்டது! இன்பாக்ஸில் வந்த குறியீட்டை உள்ளிடவும்.",
       "trustedDeviceNotice": "நம்பகமான சாதனம். 4-இலக்க பாதுகாப்பு PIN உள்ளிடவும்.",
       "emailOtpLabel": "மின்னஞ்சல் OTP",
       "pinLabel": "4-இலக்க பாதுகாப்பு PIN",

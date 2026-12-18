@@ -325,11 +325,21 @@ create policy "marketer_orders_update_participants_or_admin"
   using (
     marketer_id = public.current_profile_id()
     or farmer_id = public.current_profile_id()
+    or exists (
+      select 1 from public.transport_trips tt
+      where tt.order_id = marketer_orders.id
+        and tt.transporter_id = public.current_profile_id()
+    )
     or public.is_admin()
   )
   with check (
     marketer_id = public.current_profile_id()
     or farmer_id = public.current_profile_id()
+    or exists (
+      select 1 from public.transport_trips tt
+      where tt.order_id = marketer_orders.id
+        and tt.transporter_id = public.current_profile_id()
+    )
     or public.is_admin()
   );
 

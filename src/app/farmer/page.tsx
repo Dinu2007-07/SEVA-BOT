@@ -23,6 +23,7 @@ import { FarmerDashboard } from "@/components/farmer/FarmerDashboard";
 import { maskAadhaarNumber } from "@/lib/compliance";
 import { useTranslation } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 export default function FarmerAuthPage() {
   const { t } = useTranslation();
@@ -30,6 +31,7 @@ export default function FarmerAuthPage() {
     activeFarmer,
     registerFarmer,
     loginFarmerByPhone,
+    loginRoleFromSupabase,
     logoutRole,
   } = useStore();
 
@@ -42,6 +44,7 @@ export default function FarmerAuthPage() {
   const [phone, setPhone] = useState("");
   const [aadhaarNumber, setAadhaarNumber] = useState("");
   const [signupOtpVerified, setSignupOtpVerified] = useState(false);
+  const [authUid, setAuthUid] = useState<string | null>(null);
 
   // Step 2 fields
   const [panNumber, setPanNumber] = useState("");
@@ -130,6 +133,7 @@ export default function FarmerAuthPage() {
       return;
     }
     const res = registerFarmer({
+      idOverride: authUid ?? undefined,
       fullName: fullName || accountHolderName,
       phone,
       aadhaarNumber: maskAadhaarNumber(aadhaarNumber),
@@ -150,10 +154,19 @@ export default function FarmerAuthPage() {
     setError(null);
   };
 
-  const handleReturningLogin = (e: React.FormEvent) => {
+  const handleReturningLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginOtpVerified) {
       setError(t.authErrors.invalid_otp);
+      return;
+    }
+    if (isSupabaseConfigured) {
+      const liveRes = await loginRoleFromSupabase("farmer");
+      if (!liveRes.ok) {
+        setError(formatAuthError(t, liveRes.errorCode));
+        return;
+      }
+      setError(null);
       return;
     }
     const res = loginFarmerByPhone(loginPhone);
@@ -234,9 +247,13 @@ export default function FarmerAuthPage() {
                 onPhoneChange={(v) => {
                   setPhone(v);
                   setSignupOtpVerified(false);
+                  setAuthUid(null);
                 }}
                 otpVerified={signupOtpVerified}
-                onOtpVerified={() => setSignupOtpVerified(true)}
+                onOtpVerified={(uid) => {
+                  setSignupOtpVerified(true);
+                  setAuthUid(uid ?? null);
+                }}
                 large
                 onError={setError}
               />
@@ -415,7 +432,10 @@ export default function FarmerAuthPage() {
           )}
         </div>
       ) : (
-        <form onSubmit={handleReturningLogin} className="mt-5 space-y-5">
+        <form
+          onSubmit={(e) => void handleReturningLogin(e)}
+          className="mt-5 space-y-5"
+        >
           <PhoneOtpField
             phone={loginPhone}
             onPhoneChange={(v) => {
@@ -436,36 +456,38 @@ export default function FarmerAuthPage() {
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </button>
 
-          {/* Demo Quick Test */}
-          <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
-              {t.common.demoHelperTitle}
+          {/* Demo Quick Test (only in local preview mode) */}
+          {!isSupabaseConfigured && (
+            <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+                {t.common.demoHelperTitle}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginPhone("9876543210");
+                    setLoginOtpVerified(true);
+                    setError(null);
+                  }}
+                  className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
+                >
+                  Verified: 9876543210 (Muthuvel)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginPhone("9876543211");
+                    setLoginOtpVerified(true);
+                    setError(null);
+                  }}
+                  className="rounded-xl bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A] cursor-pointer"
+                >
+                  Pending (6–12 hr): 9876543211 (Lakshmi)
+                </button>
+              </div>
             </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginPhone("9876543210");
-                  setLoginOtpVerified(true);
-                  setError(null);
-                }}
-                className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
-              >
-                Verified: 9876543210 (Muthuvel)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginPhone("9876543211");
-                  setLoginOtpVerified(true);
-                  setError(null);
-                }}
-                className="rounded-xl bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A] cursor-pointer"
-              >
-                Pending (6–12 hr): 9876543211 (Lakshmi)
-              </button>
-            </div>
-          </div>
+          )}
         </form>
       )}
     </AuthShell>

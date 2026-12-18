@@ -58,9 +58,15 @@ export function GovernmentDashboard({ official }: { official: GovtOfficial }) {
           );
         });
 
-  const verifiedFarmersCount = filteredFarmers.filter(
-    (f) => f.verifiedBadge
-  ).length;
+  const distinctLandFarmersCount = new Set(
+    filteredLands.map((l) => l.farmerId)
+  ).size;
+  const totalFarmersDisplay =
+    filteredFarmers.length > 0 ? filteredFarmers.length : distinctLandFarmersCount;
+  const verifiedFarmersCount =
+    filteredFarmers.length > 0
+      ? filteredFarmers.filter((f) => f.verifiedBadge).length
+      : distinctLandFarmersCount;
   const pendingFarmersCount = filteredFarmers.filter(
     (f) => f.verificationStatus === "pending"
   ).length;
@@ -107,8 +113,8 @@ export function GovernmentDashboard({ official }: { official: GovtOfficial }) {
 
   const activeDistrictsCount = districtStats.filter((d) => d.active > 0).length;
   const activeNetworkCoveragePct =
-    filteredFarmers.length > 0
-      ? Math.round((verifiedFarmersCount / filteredFarmers.length) * 100)
+    totalFarmersDisplay > 0
+      ? Math.round((verifiedFarmersCount / totalFarmersDisplay) * 100)
       : 0;
 
   // High-Demand Crops & Vegetables combining marketerOrders + rising mandi prices
@@ -260,7 +266,7 @@ export function GovernmentDashboard({ official }: { official: GovtOfficial }) {
               <Users className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
             </div>
             <div className="mt-2 text-3xl font-extrabold text-[#1B4332]">
-              {filteredFarmers.length}
+              {totalFarmersDisplay}
             </div>
             <div className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
               <span className="rounded-full bg-[#E5F3EB] px-2.5 py-0.5 text-[#1B4332]">
@@ -329,7 +335,7 @@ export function GovernmentDashboard({ official }: { official: GovtOfficial }) {
                   {gd.sections.networkCoverageTitle}
                 </div>
                 <div className="text-xs font-semibold text-[#2D6A4F]">
-                  {verifiedFarmersCount}/{filteredFarmers.length}{" "}
+                  {verifiedFarmersCount}/{totalFarmersDisplay}{" "}
                   {gd.sections.sampleVerifiedNodes} · {activeDistrictsCount}{" "}
                   {gd.sections.activeDistrictsLabel}
                 </div>

@@ -14,6 +14,7 @@ import { MarketerDashboard } from "@/components/marketers/MarketerDashboard";
 import { maskAadhaarOrPan } from "@/lib/compliance";
 import { useTranslation } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import type { BuyerCategory } from "@/lib/types";
 
 const BUYER_CATEGORIES: BuyerCategory[] = [
@@ -32,6 +33,7 @@ export default function MarketersAuthPage() {
     activeMarketer,
     registerMarketer,
     loginMarketerByPhone,
+    loginRoleFromSupabase,
     logoutRole,
   } = useStore();
 
@@ -44,6 +46,7 @@ export default function MarketersAuthPage() {
     useState<BuyerCategory>("maligai_kadai");
   const [phone, setPhone] = useState("");
   const [signupOtpVerified, setSignupOtpVerified] = useState(false);
+  const [authUid, setAuthUid] = useState<string | null>(null);
   const [aadhaarOrPan, setAadhaarOrPan] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [gstOrTradeLicense, setGstOrTradeLicense] = useState("");
@@ -99,6 +102,7 @@ export default function MarketersAuthPage() {
       return;
     }
     const res = registerMarketer({
+      idOverride: authUid ?? undefined,
       businessName,
       buyerCategory,
       phone,
@@ -113,10 +117,19 @@ export default function MarketersAuthPage() {
     setError(null);
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginOtpVerified) {
       setError(t.authErrors.invalid_otp);
+      return;
+    }
+    if (isSupabaseConfigured) {
+      const liveRes = await loginRoleFromSupabase("marketer");
+      if (!liveRes.ok) {
+        setError(formatAuthError(t, liveRes.errorCode));
+        return;
+      }
+      setError(null);
       return;
     }
     const res = loginMarketerByPhone(loginPhone);
@@ -207,9 +220,13 @@ export default function MarketersAuthPage() {
             onPhoneChange={(v) => {
               setPhone(v);
               setSignupOtpVerified(false);
+              setAuthUid(null);
             }}
             otpVerified={signupOtpVerified}
-            onOtpVerified={() => setSignupOtpVerified(true)}
+            onOtpVerified={(uid) => {
+              setSignupOtpVerified(true);
+              setAuthUid(uid ?? null);
+            }}
             onError={setError}
           />
 
@@ -272,7 +289,10 @@ export default function MarketersAuthPage() {
           </button>
         </form>
       ) : (
-        <form onSubmit={handleLogin} className="mt-5 space-y-5">
+        <form
+          onSubmit={(e) => void handleLogin(e)}
+          className="mt-5 space-y-5"
+        >
           <PhoneOtpField
             phone={loginPhone}
             onPhoneChange={(v) => {
@@ -291,35 +311,37 @@ export default function MarketersAuthPage() {
             {m.loginBtn}
           </button>
 
-          <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
-              {t.common.demoHelperTitle}
+          {!isSupabaseConfigured && (
+            <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+                {t.common.demoHelperTitle}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginPhone("9876511111");
+                    setLoginOtpVerified(true);
+                    setError(null);
+                  }}
+                  className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] cursor-pointer"
+                >
+                  Verified: 9876511111 (Anand Maligai)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginPhone("9876511112");
+                    setLoginOtpVerified(true);
+                    setError(null);
+                  }}
+                  className="rounded-xl bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] cursor-pointer"
+                >
+                  Pending: 9876511112 (Sri Balaji Hotel)
+                </button>
+              </div>
             </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginPhone("9876511111");
-                  setLoginOtpVerified(true);
-                  setError(null);
-                }}
-                className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] cursor-pointer"
-              >
-                Verified: 9876511111 (Anand Maligai)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginPhone("9876511112");
-                  setLoginOtpVerified(true);
-                  setError(null);
-                }}
-                className="rounded-xl bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] cursor-pointer"
-              >
-                Pending: 9876511112 (Sri Balaji Hotel)
-              </button>
-            </div>
-          </div>
+          )}
         </form>
       )}
     </AuthShell>

@@ -11,12 +11,18 @@ import {
   maskAadhaarNumber,
   maskAadhaarOrPan,
 } from "@/lib/compliance";
-import { DEMO_OTP, SEED_STATE } from "@/lib/seedData";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import {
+  DEMO_OTP,
+  EMPTY_PRODUCTION_STATE,
+  SEED_STATE,
+} from "@/lib/seedData";
+import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import {
   deleteCropListingInSupabase,
   deleteGovtOfficialInSupabase,
+  fetchAuthenticatedUserRecord,
   fetchLiveSupabaseSnapshot,
+  getAuthenticatedSupabaseUid,
   resolveUserReportInSupabase,
   syncCropListingToSupabase,
   syncFarmerLandToSupabase,
@@ -25,6 +31,7 @@ import {
   syncKmRateToSupabase,
   syncMarketerOrderToSupabase,
   syncMarketerToSupabase,
+  syncOrderCropListingLockViaServer,
   syncSmsNotificationToSupabase,
   syncTransporterToSupabase,
   syncTransportTripToSupabase,
@@ -54,8 +61,12 @@ const STORAGE_KEY = "sevabot_store_v4";
 const DEVICE_KEY = "sevabot_device_id";
 const STORE_EVENT = "sevabot-store-change";
 
+const BASE_STATE: SevaBotState = isSupabaseConfigured
+  ? EMPTY_PRODUCTION_STATE
+  : SEED_STATE;
+
 let cachedRaw: string | null = null;
-let cachedState: SevaBotState = SEED_STATE;
+let cachedState: SevaBotState = BASE_STATE;
 
 function getDeviceId(): string {
   if (typeof window === "undefined") return "ssr-device";
@@ -72,11 +83,14 @@ function getDeviceId(): string {
 }
 
 function readSnapshot(): SevaBotState {
-  if (typeof window === "undefined") return SEED_STATE;
+  if (typeof window === "undefined") return BASE_STATE;
+  if (isSupabaseConfigured) {
+    return cachedState;
+  }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      return SEED_STATE;
+      return BASE_STATE;
     }
     if (raw === cachedRaw) {
       return cachedState;
@@ -84,16 +98,16 @@ function readSnapshot(): SevaBotState {
     const parsed = JSON.parse(raw) as Partial<SevaBotState>;
     cachedRaw = raw;
     cachedState = {
-      ...SEED_STATE,
+      ...BASE_STATE,
       ...parsed,
       sessions: {
-        ...SEED_STATE.sessions,
+        ...BASE_STATE.sessions,
         ...(parsed.sessions ?? {}),
       },
     };
     return cachedState;
   } catch {
-    return SEED_STATE;
+    return BASE_STATE;
   }
 }
 
@@ -103,7 +117,9 @@ function writeState(next: SevaBotState) {
   cachedState = next;
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(STORAGE_KEY, serialized);
+      if (!isSupabaseConfigured) {
+        window.localStorage.setItem(STORAGE_KEY, serialized);
+      }
       window.dispatchEvent(new Event(STORE_EVENT));
     } catch {
       // Ignore storage quota errors.
@@ -122,10 +138,11 @@ function subscribeStore(callback: () => void) {
 }
 
 function getServerSnapshot(): SevaBotState {
-  return SEED_STATE;
+  return BASE_STATE;
 }
 
 export interface FarmerSignUpInput {
+  idOverride?: string;
   fullName: string;
   phone: string;
   aadhaarNumber: string;
@@ -141,6 +158,7 @@ export interface FarmerSignUpInput {
 }
 
 export interface TransporterSignUpInput {
+  idOverride?: string;
   fullName: string;
   phone: string;
   drivingLicense: string;
@@ -152,6 +170,7 @@ export interface TransporterSignUpInput {
 }
 
 export interface MarketerSignUpInput {
+  idOverride?: string;
   businessName: string;
   buyerCategory: BuyerCategory;
   phone: string;
@@ -185,13 +204,33 @@ interface StoreContextValue {
   activeAdmin: AdminAccount | null;
   isCurrentGovtDeviceTrusted: (email: string) => boolean;
   verifyOtpCode: (otp: string) => boolean;
+  sendPhoneOtp: (phone: string) => Promise<AuthResult<{ demo: boolean }>>;
+  verifyPhoneOtp: (
+    phone: string,
+    token: string
+  ) => Promise<AuthResult<{ uid: string | null }>>;
+  loginRoleFromSupabase: (
+    role: "farmer" | "transporter" | "marketer"
+  ) => Promise<AuthResult<unknown>>;
   registerFarmer: (input: FarmerSignUpInput) => AuthResult<FarmerAccount>;
   loginFarmerByPhone: (phone: string) => AuthResult<FarmerAccount>;
   checkGovtEmail: (
     email: string
   ) => AuthResult<{ official: GovtOfficial; needsEmailOtp: boolean }>;
+  checkGovtEmailAsync: (
+    email: string
+  ) => Promise<AuthResult<{ official: GovtOfficial; needsEmailOtp: boolean }>>;
+  sendGovtEmailOtp: (email: string) => Promise<AuthResult<{ demo: boolean }>>;
+  verifyGovtEmailOtp: (
+    email: string,
+    token: string
+  ) => Promise<AuthResult<boolean>>;
   trustGovtDevice: (email: string) => void;
   verifyGovtPin: (email: string, pin: string) => AuthResult<GovtOfficial>;
+  verifyGovtPinAsync: (
+    email: string,
+    pin: string
+  ) => Promise<AuthResult<GovtOfficial>>;
   unlockGovtDemoLock: (email: string) => void;
   addGovtOfficial: (input: AddGovtOfficialInput) => AuthResult<GovtOfficial>;
   removeGovtOfficial: (id: string) => void;
@@ -206,6 +245,11 @@ interface StoreContextValue {
     password: string,
     pin: string
   ) => AuthResult<AdminAccount>;
+  loginAdminAsync: (
+    identifier: string,
+    password: string,
+    pin: string
+  ) => Promise<AuthResult<AdminAccount>>;
   setVerificationStatus: (
     role: "farmer" | "transporter" | "marketer",
     id: string,
@@ -332,22 +376,130 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
-    void fetchLiveSupabaseSnapshot(readSnapshot()).then((liveState) => {
+    const hydrate = async () => {
+      const liveState = await fetchLiveSupabaseSnapshot(readSnapshot());
       if (active && liveState) {
         writeState({
           ...readSnapshot(),
           ...liveState,
         });
       }
-    });
+    };
+    void hydrate();
+
+    const sb = getSupabaseClient();
+    const { data: sub } = sb
+      ? sb.auth.onAuthStateChange((event) => {
+          if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+            void hydrate();
+          }
+        })
+      : { data: { subscription: null } };
+
     return () => {
       active = false;
+      sub?.subscription?.unsubscribe();
     };
   }, []);
 
   const normalizePhone = (phone: string) => phone.replace(/\D/g, "").slice(-10);
 
-  const verifyOtpCode = (otp: string) => otp.trim() === DEMO_OTP;
+  const verifyOtpCode = (otp: string) =>
+    !isSupabaseConfigured && otp.trim() === DEMO_OTP;
+
+  const sendPhoneOtp = async (
+    phone: string
+  ): Promise<AuthResult<{ demo: boolean }>> => {
+    const cleanPhone = normalizePhone(phone);
+    if (cleanPhone.length !== 10) {
+      return { ok: false, errorCode: "invalid_phone" };
+    }
+    const sb = getSupabaseClient();
+    if (!sb) {
+      return { ok: true, data: { demo: true } };
+    }
+    const { error } = await sb.auth.signInWithOtp({
+      phone: `+91${cleanPhone}`,
+    });
+    if (error) {
+      return { ok: false, errorCode: "otp_send_failed" };
+    }
+    return { ok: true, data: { demo: false } };
+  };
+
+  const verifyPhoneOtp = async (
+    phone: string,
+    token: string
+  ): Promise<AuthResult<{ uid: string | null }>> => {
+    const cleanPhone = normalizePhone(phone);
+    if (cleanPhone.length !== 10) {
+      return { ok: false, errorCode: "invalid_phone" };
+    }
+    const sb = getSupabaseClient();
+    if (!sb) {
+      if (token.trim() !== DEMO_OTP) {
+        return { ok: false, errorCode: "invalid_otp" };
+      }
+      return { ok: true, data: { uid: null } };
+    }
+    const { data, error } = await sb.auth.verifyOtp({
+      phone: `+91${cleanPhone}`,
+      token: token.trim(),
+      type: "sms",
+    });
+    if (error || !data.user) {
+      return { ok: false, errorCode: "invalid_otp" };
+    }
+    return { ok: true, data: { uid: data.user.id } };
+  };
+
+  const loginRoleFromSupabase = async (
+    role: "farmer" | "transporter" | "marketer"
+  ): Promise<AuthResult<unknown>> => {
+    const record = await fetchAuthenticatedUserRecord(role);
+    if (!record) {
+      return { ok: false, errorCode: "account_not_found" };
+    }
+    const live = await fetchLiveSupabaseSnapshot(readSnapshot());
+    const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
+
+    if (record.kind === "farmer") {
+      const farmers = [
+        record.data,
+        ...base.farmers.filter((f) => f.id !== record.data.id),
+      ];
+      writeState({
+        ...base,
+        farmers,
+        sessions: { ...base.sessions, farmerId: record.data.id },
+      });
+      return { ok: true, data: record.data };
+    }
+
+    if (record.kind === "transporter") {
+      const transporters = [
+        record.data,
+        ...base.transporters.filter((tr) => tr.id !== record.data.id),
+      ];
+      writeState({
+        ...base,
+        transporters,
+        sessions: { ...base.sessions, transporterId: record.data.id },
+      });
+      return { ok: true, data: record.data };
+    }
+
+    const marketers = [
+      record.data,
+      ...base.marketers.filter((m) => m.id !== record.data.id),
+    ];
+    writeState({
+      ...base,
+      marketers,
+      sessions: { ...base.sessions, marketerId: record.data.id },
+    });
+    return { ok: true, data: record.data };
+  };
 
   const isCurrentGovtDeviceTrusted = (email: string) => {
     const cleanEmail = email.trim().toLowerCase();
@@ -374,7 +526,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     const newFarmer: FarmerAccount = {
-      id: `farmer-${Date.now()}`,
+      id: input.idOverride || `farmer-${Date.now()}`,
       fullName: input.fullName.trim() || input.accountHolderName.trim(),
       phone: cleanPhone,
       aadhaarNumber: maskAadhaarNumber(input.aadhaarNumber),
@@ -401,7 +553,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         farmerId: newFarmer.id,
       },
     });
-    void syncFarmerRegistrationToSupabase(newFarmer);
+    if (isSupabaseConfigured && !input.idOverride) {
+      void getAuthenticatedSupabaseUid().then((uid) => {
+        if (uid) {
+          const boundFarmer = { ...newFarmer, id: uid };
+          writeState({
+            ...readSnapshot(),
+            farmers: [
+              boundFarmer,
+              ...readSnapshot().farmers.filter((f) => f.id !== newFarmer.id),
+            ],
+            sessions: { ...readSnapshot().sessions, farmerId: uid },
+          });
+          void syncFarmerRegistrationToSupabase(boundFarmer);
+        }
+      });
+    } else {
+      void syncFarmerRegistrationToSupabase(newFarmer);
+    }
     return { ok: true, data: newFarmer };
   };
 
@@ -439,6 +608,79 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const deviceId = getDeviceId();
     const needsEmailOtp = !official.trustedDeviceIds.includes(deviceId);
     return { ok: true, data: { official, needsEmailOtp } };
+  };
+
+  const checkGovtEmailAsync = async (
+    email: string
+  ): Promise<AuthResult<{ official: GovtOfficial; needsEmailOtp: boolean }>> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/\.(gov|nic)\.in$/i.test(cleanEmail)) {
+      return { ok: false, errorCode: "invalid_govt_domain" };
+    }
+    if (!isSupabaseConfigured) {
+      return checkGovtEmail(cleanEmail);
+    }
+    try {
+      const res = await fetch("/api/auth/government", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "check_email",
+          email: cleanEmail,
+          deviceId: getDeviceId(),
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        errorCode?: string;
+        data?: { official: GovtOfficial; needsEmailOtp: boolean };
+      };
+      if (!res.ok || !json.ok || !json.data) {
+        return {
+          ok: false,
+          errorCode: json.errorCode || "govt_email_not_allowlisted",
+        };
+      }
+      return { ok: true, data: json.data };
+    } catch {
+      return { ok: false, errorCode: "govt_email_not_allowlisted" };
+    }
+  };
+
+  const sendGovtEmailOtp = async (
+    email: string
+  ): Promise<AuthResult<{ demo: boolean }>> => {
+    const sb = getSupabaseClient();
+    if (!sb) return { ok: true, data: { demo: true } };
+    const { error } = await sb.auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
+      options: { shouldCreateUser: true },
+    });
+    if (error) {
+      return { ok: false, errorCode: "otp_send_failed" };
+    }
+    return { ok: true, data: { demo: false } };
+  };
+
+  const verifyGovtEmailOtp = async (
+    email: string,
+    token: string
+  ): Promise<AuthResult<boolean>> => {
+    const sb = getSupabaseClient();
+    if (!sb) {
+      return verifyOtpCode(token)
+        ? { ok: true, data: true }
+        : { ok: false, errorCode: "invalid_otp" };
+    }
+    const { error } = await sb.auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token: token.trim(),
+      type: "email",
+    });
+    if (error) {
+      return { ok: false, errorCode: "invalid_otp" };
+    }
+    return { ok: true, data: true };
   };
 
   const trustGovtDevice = (email: string) => {
@@ -536,6 +778,59 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, data: updatedOfficial };
   };
 
+  const verifyGovtPinAsync = async (
+    email: string,
+    pin: string
+  ): Promise<AuthResult<GovtOfficial>> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isSupabaseConfigured) {
+      return verifyGovtPin(cleanEmail, pin);
+    }
+    const sb = getSupabaseClient();
+    if (!sb) {
+      return { ok: false, errorCode: "govt_email_not_allowlisted" };
+    }
+    const { data: sessData } = await sb.auth.getSession();
+    if (!sessData.session?.access_token) {
+      return { ok: false, errorCode: "supabase_session_required" };
+    }
+    try {
+      const res = await fetch("/api/auth/government", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessData.session.access_token}`,
+        },
+        body: JSON.stringify({
+          action: "verify_pin",
+          email: cleanEmail,
+          pin,
+          deviceId: getDeviceId(),
+        }),
+      });
+      const json = (await res.json()) as AuthResult<GovtOfficial>;
+      if (!res.ok || !json.ok) {
+        return json.ok === false
+          ? json
+          : { ok: false, errorCode: "invalid_pin" };
+      }
+      const official = json.data;
+      const live = await fetchLiveSupabaseSnapshot(readSnapshot());
+      const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
+      writeState({
+        ...base,
+        govtAllowlist: [
+          official,
+          ...base.govtAllowlist.filter((g) => g.email !== official.email),
+        ],
+        sessions: { ...base.sessions, govtEmail: official.email },
+      });
+      return { ok: true, data: official };
+    } catch {
+      return { ok: false, errorCode: "invalid_pin" };
+    }
+  };
+
   const unlockGovtDemoLock = (email: string) => {
     const cleanEmail = email.trim().toLowerCase();
     writeState({
@@ -614,7 +909,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, errorCode: "phone_already_registered" };
     }
     const newTransporter: TransporterAccount = {
-      id: `trans-${Date.now()}`,
+      id: input.idOverride || `trans-${Date.now()}`,
       fullName: input.fullName.trim(),
       phone: cleanPhone,
       drivingLicense: input.drivingLicense.trim().toUpperCase(),
@@ -636,7 +931,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         transporterId: newTransporter.id,
       },
     });
-    void syncTransporterToSupabase(newTransporter);
+    if (isSupabaseConfigured && !input.idOverride) {
+      void getAuthenticatedSupabaseUid().then((uid) => {
+        if (uid) {
+          const bound = { ...newTransporter, id: uid };
+          writeState({
+            ...readSnapshot(),
+            transporters: [
+              bound,
+              ...readSnapshot().transporters.filter((t) => t.id !== newTransporter.id),
+            ],
+            sessions: { ...readSnapshot().sessions, transporterId: uid },
+          });
+          void syncTransporterToSupabase(bound);
+        }
+      });
+    } else {
+      void syncTransporterToSupabase(newTransporter);
+    }
     return { ok: true, data: newTransporter };
   };
 
@@ -671,7 +983,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, errorCode: "phone_already_registered" };
     }
     const newMarketer: MarketerAccount = {
-      id: `mkt-${Date.now()}`,
+      id: input.idOverride || `mkt-${Date.now()}`,
       businessName: input.businessName.trim(),
       buyerCategory: input.buyerCategory,
       phone: cleanPhone,
@@ -691,7 +1003,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         marketerId: newMarketer.id,
       },
     });
-    void syncMarketerToSupabase(newMarketer);
+    if (isSupabaseConfigured && !input.idOverride) {
+      void getAuthenticatedSupabaseUid().then((uid) => {
+        if (uid) {
+          const bound = { ...newMarketer, id: uid };
+          writeState({
+            ...readSnapshot(),
+            marketers: [
+              bound,
+              ...readSnapshot().marketers.filter((m) => m.id !== newMarketer.id),
+            ],
+            sessions: { ...readSnapshot().sessions, marketerId: uid },
+          });
+          void syncMarketerToSupabase(bound);
+        }
+      });
+    } else {
+      void syncMarketerToSupabase(newMarketer);
+    }
     return { ok: true, data: newMarketer };
   };
 
@@ -741,6 +1070,56 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
     });
     return { ok: true, data: admin };
+  };
+
+  const loginAdminAsync = async (
+    identifier: string,
+    password: string,
+    pin: string
+  ): Promise<AuthResult<AdminAccount>> => {
+    if (!isSupabaseConfigured) {
+      return loginAdmin(identifier, password, pin);
+    }
+    const sb = getSupabaseClient();
+    if (!sb) {
+      return { ok: false, errorCode: "invalid_admin_credentials" };
+    }
+    const { data: authData, error: authErr } =
+      await sb.auth.signInWithPassword({
+        email: identifier.trim().toLowerCase(),
+        password,
+      });
+    if (authErr || !authData.session?.access_token) {
+      return { ok: false, errorCode: "invalid_admin_credentials" };
+    }
+    try {
+      const res = await fetch("/api/auth/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authData.session.access_token}`,
+        },
+        body: JSON.stringify({ pin }),
+      });
+      const json = (await res.json()) as AuthResult<AdminAccount>;
+      if (!res.ok || !json.ok) {
+        await sb.auth.signOut();
+        return { ok: false, errorCode: "invalid_admin_credentials" };
+      }
+      const live = await fetchLiveSupabaseSnapshot(readSnapshot());
+      const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
+      writeState({
+        ...base,
+        admins: [
+          json.data,
+          ...base.admins.filter((a) => a.id !== json.data.id),
+        ],
+        sessions: { ...base.sessions, adminId: json.data.id },
+      });
+      return { ok: true, data: json.data };
+    } catch {
+      return { ok: false, errorCode: "invalid_admin_credentials" };
+    }
   };
 
   const setVerificationStatus = (
@@ -1092,7 +1471,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const unlockedCrop = nextListings.find((c) => c.id === order.cropListingId);
     const cancelledTrip = nextTrips.find((tr) => tr.orderId === order.id);
     if (cancelledOrd) void syncMarketerOrderToSupabase(cancelledOrd);
-    if (unlockedCrop) void syncCropListingToSupabase(unlockedCrop);
+    if (unlockedCrop) {
+      void syncOrderCropListingLockViaServer({
+        listingId: unlockedCrop.id,
+        orderId: order.id,
+        isOfflineSaleLocked: false,
+      });
+    }
     if (cancelledTrip) void syncTransportTripToSupabase(cancelledTrip);
     void syncSmsNotificationToSupabase(smsNotification);
 
@@ -1478,7 +1863,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
     void syncMarketerOrderToSupabase(newOrder);
     const lockedCrop = nextListings.find((c) => c.id === listing.id);
-    if (lockedCrop) void syncCropListingToSupabase(lockedCrop);
+    if (lockedCrop) {
+      void syncOrderCropListingLockViaServer({
+        listingId: lockedCrop.id,
+        orderId: newOrder.id,
+        isOfflineSaleLocked: true,
+      });
+    }
     return { ok: true, data: newOrder };
   };
 
@@ -1572,7 +1963,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     void syncMarketerOrderToSupabase(updatedOrder);
     const updatedCrop = nextListings.find((c) => c.id === order.cropListingId);
-    if (updatedCrop) void syncCropListingToSupabase(updatedCrop);
+    if (updatedCrop) {
+      void syncOrderCropListingLockViaServer({
+        listingId: updatedCrop.id,
+        orderId: order.id,
+        isOfflineSaleLocked: true,
+        availableQuantityKg: updatedCrop.availableQuantityKg,
+      });
+    }
     if (createdTrip) void syncTransportTripToSupabase(createdTrip);
 
     return { ok: true, data: updatedOrder };
@@ -1619,7 +2017,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const releasedOrder = nextOrders.find((o) => o.id === orderId);
     const unlockedCrop = nextListings.find((c) => c.id === order.cropListingId);
     if (releasedOrder) void syncMarketerOrderToSupabase(releasedOrder);
-    if (unlockedCrop) void syncCropListingToSupabase(unlockedCrop);
+    if (unlockedCrop) {
+      void syncOrderCropListingLockViaServer({
+        listingId: unlockedCrop.id,
+        orderId: order.id,
+        isOfflineSaleLocked: false,
+      });
+    }
   };
 
   const logoutRole = (
@@ -1632,9 +2036,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (role === "marketers") nextSessions.marketerId = null;
     if (role === "admin") nextSessions.adminId = null;
     writeState({ ...state, sessions: nextSessions });
+    if (isSupabaseConfigured) {
+      void getSupabaseClient()?.auth.signOut();
+    }
   };
 
   const resetDemoData = () => {
+    if (isSupabaseConfigured) return;
     if (typeof window !== "undefined") {
       try {
         window.localStorage.removeItem(STORAGE_KEY);
@@ -1669,11 +2077,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         activeAdmin,
         isCurrentGovtDeviceTrusted,
         verifyOtpCode,
+        sendPhoneOtp,
+        verifyPhoneOtp,
+        loginRoleFromSupabase,
         registerFarmer,
         loginFarmerByPhone,
         checkGovtEmail,
+        checkGovtEmailAsync,
+        sendGovtEmailOtp,
+        verifyGovtEmailOtp,
         trustGovtDevice,
         verifyGovtPin,
+        verifyGovtPinAsync,
         unlockGovtDemoLock,
         addGovtOfficial,
         removeGovtOfficial,
@@ -1682,6 +2097,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         registerMarketer,
         loginMarketerByPhone,
         loginAdmin,
+        loginAdminAsync,
         setVerificationStatus,
         updateKmRate,
         resolveUserReport,

@@ -14,15 +14,17 @@ export const isSupabaseConfigured = Boolean(
 let client: SupabaseClient | null = null;
 
 /**
- * Returns a singleton browser/server Supabase client when env vars are configured,
- * or null so Seva Bot safely falls back to the localStorage store without crashing.
+ * Returns a singleton Supabase client with session persistence enabled when
+ * env vars are configured, or null so localStorage preview safely works.
  */
 export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured) return null;
   if (!client) {
     client = createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
-        persistSession: false,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
       },
     });
   }

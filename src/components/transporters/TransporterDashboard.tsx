@@ -25,6 +25,7 @@ import { ErrorBanner, formatAuthError } from "@/components/auth/AuthPrimitives";
 import { computePooledRouteSummary, computeTripFare } from "@/lib/compliance";
 import { useTranslation } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import type { TransporterAccount } from "@/lib/types";
 
 type TransporterTab = "requests" | "activeTrip" | "earnings";
@@ -564,9 +565,11 @@ export function TransporterDashboard({
                           <KeyRound className="h-4 w-4" aria-hidden="true" />
                           <span>{td.active.enterOtpLabel}</span>
                         </label>
-                        <div className="text-xs font-bold text-[#2D6A4F]">
-                          {td.active.otpDemoHint} {activeTrip.pickupOtp}
-                        </div>
+                        {!isSupabaseConfigured && (
+                          <div className="text-xs font-bold text-[#2D6A4F]">
+                            {td.active.otpDemoHint} {activeTrip.pickupOtp}
+                          </div>
+                        )}
 
                         <ErrorBanner message={otpError} />
 

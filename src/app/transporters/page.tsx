@@ -13,6 +13,7 @@ import {
 import { TransporterDashboard } from "@/components/transporters/TransporterDashboard";
 import { useTranslation } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 export default function TransportersAuthPage() {
   const { t } = useTranslation();
@@ -21,6 +22,7 @@ export default function TransportersAuthPage() {
     activeTransporter,
     registerTransporter,
     loginTransporterByPhone,
+    loginRoleFromSupabase,
     logoutRole,
   } = useStore();
 
@@ -31,6 +33,7 @@ export default function TransportersAuthPage() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [signupOtpVerified, setSignupOtpVerified] = useState(false);
+  const [authUid, setAuthUid] = useState<string | null>(null);
   const [drivingLicense, setDrivingLicense] = useState("");
   const [vehicleRc, setVehicleRc] = useState("");
   const [vehicleType, setVehicleType] = useState(
@@ -92,6 +95,7 @@ export default function TransportersAuthPage() {
       return;
     }
     const res = registerTransporter({
+      idOverride: authUid ?? undefined,
       fullName,
       phone,
       drivingLicense,
@@ -108,10 +112,19 @@ export default function TransportersAuthPage() {
     setError(null);
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginOtpVerified) {
       setError(t.authErrors.invalid_otp);
+      return;
+    }
+    if (isSupabaseConfigured) {
+      const liveRes = await loginRoleFromSupabase("transporter");
+      if (!liveRes.ok) {
+        setError(formatAuthError(t, liveRes.errorCode));
+        return;
+      }
+      setError(null);
       return;
     }
     const res = loginTransporterByPhone(loginPhone);
@@ -178,9 +191,13 @@ export default function TransportersAuthPage() {
             onPhoneChange={(v) => {
               setPhone(v);
               setSignupOtpVerified(false);
+              setAuthUid(null);
             }}
             otpVerified={signupOtpVerified}
-            onOtpVerified={() => setSignupOtpVerified(true)}
+            onOtpVerified={(uid) => {
+              setSignupOtpVerified(true);
+              setAuthUid(uid ?? null);
+            }}
             onError={setError}
           />
 
@@ -276,7 +293,10 @@ export default function TransportersAuthPage() {
           </button>
         </form>
       ) : (
-        <form onSubmit={handleLogin} className="mt-5 space-y-5">
+        <form
+          onSubmit={(e) => void handleLogin(e)}
+          className="mt-5 space-y-5"
+        >
           <PhoneOtpField
             phone={loginPhone}
             onPhoneChange={(v) => {
@@ -295,35 +315,37 @@ export default function TransportersAuthPage() {
             {tr.loginBtn}
           </button>
 
-          <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
-              {t.common.demoHelperTitle}
+          {!isSupabaseConfigured && (
+            <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+                {t.common.demoHelperTitle}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginPhone("9876500001");
+                    setLoginOtpVerified(true);
+                    setError(null);
+                  }}
+                  className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] cursor-pointer"
+                >
+                  Verified: 9876500001 (Karthik)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginPhone("9876500002");
+                    setLoginOtpVerified(true);
+                    setError(null);
+                  }}
+                  className="rounded-xl bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] cursor-pointer"
+                >
+                  Pending: 9876500002 (Surya Tempo)
+                </button>
+              </div>
             </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginPhone("9876500001");
-                  setLoginOtpVerified(true);
-                  setError(null);
-                }}
-                className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] cursor-pointer"
-              >
-                Verified: 9876500001 (Karthik)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginPhone("9876500002");
-                  setLoginOtpVerified(true);
-                  setError(null);
-                }}
-                className="rounded-xl bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] cursor-pointer"
-              >
-                Pending: 9876500002 (Surya Tempo)
-              </button>
-            </div>
-          </div>
+          )}
         </form>
       )}
     </AuthShell>

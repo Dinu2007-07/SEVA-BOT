@@ -592,3 +592,28 @@ export const SEED_STATE: SevaBotState = {
     adminId: null,
   },
 };
+
+export const EMPTY_PRODUCTION_STATE: SevaBotState = {
+  farmers: [],
+  farmerLands: [],
+  cropListings: [],
+  govtAllowlist: [],
+  transporters: [],
+  marketers: [],
+  admins: [],
+  marketerOrders: [],
+  transportTrips: [],
+  kmRates: SEED_STATE.kmRates,
+  aiSubscriptions: [],
+  paymentLogs: [],
+  smsNotifications: [],
+  overproductionAlerts: [],
+  userReports: [],
+  sessions: {
+    farmerId: null,
+    govtEmail: null,
+    transporterId: null,
+    marketerId: null,
+    adminId: null,
+  },
+};

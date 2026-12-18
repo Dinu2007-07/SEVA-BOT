@@ -1,7 +1,4 @@
-import {
-  maskAadhaarNumber,
-  maskAadhaarOrPan,
-} from "@/lib/compliance";
+import { maskAadhaarNumber, maskAadhaarOrPan } from "@/lib/compliance";
 import { getSupabaseClient } from "@/lib/supabase";
 import type {
   BuyerCategory,
@@ -22,56 +19,161 @@ import type {
   UserReport,
   VerificationStatus,
 } from "@/lib/types";
+import { toStableUuid } from "@/lib/uuid";
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/**
- * Converts arbitrary app string IDs (like "farmer-1" or "ord-173...") into
- * deterministic RFC-4122-shaped UUIDs so PostgreSQL `uuid` foreign keys never fail.
- */
-export function toStableUuid(rawId: string): string {
-  if (UUID_REGEX.test(rawId)) return rawId.toLowerCase();
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  let h3 = 0x85ebca6b;
-  let h4 = 0xc2b2ae35;
-  for (let i = 0; i < rawId.length; i += 1) {
-    const c = rawId.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
-    h3 = Math.imul(h3 ^ (c * 31), 0xc2b2ae35) >>> 0;
-    h4 = Math.imul(h4 ^ (c + 17), 0x27d4eb2f) >>> 0;
-  }
-  const hex =
-    h1.toString(16).padStart(8, "0") +
-    h2.toString(16).padStart(8, "0") +
-    h3.toString(16).padStart(8, "0") +
-    h4.toString(16).padStart(8, "0");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
+export { toStableUuid };
 
 async function safeExec(fn: () => PromiseLike<unknown>): Promise<void> {
   try {
     await fn();
   } catch {
-    // Keep offline/localStorage experience resilient if Supabase rejects or network drops.
+    // Keep UI resilient on transient network errors.
   }
 }
 
-export async function syncFarmerRegistrationToSupabase(farmer: FarmerAccount) {
+async function getSessionTokenAndUser() {
   const sb = getSupabaseClient();
-  if (!sb) return;
+  if (!sb) return null;
+  const { data } = await sb.auth.getSession();
+  if (!data.session?.user) return null;
+  return {
+    sb,
+    user: data.session.user,
+    accessToken: data.session.access_token,
+  };
+}
+
+export async function getAuthenticatedSupabaseUid(): Promise<string | null> {
+  const auth = await getSessionTokenAndUser();
+  return auth?.user.id ?? null;
+}
+
+/**
+ * Queries authenticated user's own profile & role record ONLY after auth.uid() exists.
+ */
+export async function fetchAuthenticatedUserRecord(
+  role: "farmer" | "transporter" | "marketer"
+): Promise<
+  | { kind: "farmer"; data: FarmerAccount }
+  | { kind: "transporter"; data: TransporterAccount }
+  | { kind: "marketer"; data: MarketerAccount }
+  | null
+> {
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return null;
+  const { sb, user } = auth;
+
+  const { data: profile } = await sb
+    .from("profiles")
+    .select("*")
+    .eq("auth_user_id", user.id)
+    .eq("role", role)
+    .maybeSingle();
+
+  if (!profile) return null;
+
+  if (role === "farmer") {
+    const { data: kyc } = await sb
+      .from("farmer_kyc_patta")
+      .select("*")
+      .eq("farmer_id", profile.id)
+      .maybeSingle();
+    if (!kyc) return null;
+    return {
+      kind: "farmer",
+      data: {
+        id: String(profile.id),
+        fullName: String(profile.full_name || kyc.account_holder_name || "Farmer"),
+        phone: String(profile.phone || ""),
+        aadhaarNumber: maskAadhaarNumber(String(kyc.aadhaar_masked)),
+        aadhaarRefId: String(kyc.aadhaar_ref_id),
+        panNumber: String(kyc.pan_number),
+        bankAccountNumber: String(kyc.bank_account_number),
+        accountHolderName: String(kyc.account_holder_name),
+        bankName: String(kyc.bank_name),
+        bankBranch: String(kyc.bank_branch),
+        city: String(kyc.city),
+        state: String(kyc.state),
+        country: String(kyc.country || "India"),
+        pattaDetails: String(kyc.patta_details),
+        verificationStatus: profile.verification_status as VerificationStatus,
+        verifiedBadge: Boolean(profile.verified_badge),
+        rejectionReason: kyc.rejection_reason
+          ? String(kyc.rejection_reason)
+          : undefined,
+        submittedAt: String(kyc.submitted_at),
+      },
+    };
+  }
+
+  if (role === "transporter") {
+    const { data: tr } = await sb
+      .from("transporter_profiles")
+      .select("*")
+      .eq("user_id", profile.id)
+      .maybeSingle();
+    if (!tr) return null;
+    return {
+      kind: "transporter",
+      data: {
+        id: String(profile.id),
+        fullName: String(profile.full_name || "Transporter"),
+        phone: String(profile.phone || ""),
+        drivingLicense: String(tr.driving_license),
+        vehicleRc: String(tr.vehicle_rc),
+        vehicleType: String(tr.vehicle_type),
+        vehicleCapacityKg: Number(tr.vehicle_capacity_kg),
+        insuranceNumber: String(tr.insurance_number),
+        bankOrUpi: String(tr.bank_or_upi),
+        isOnline: Boolean(tr.is_online),
+        verificationStatus: profile.verification_status as VerificationStatus,
+        verifiedBadge: Boolean(profile.verified_badge),
+        submittedAt: String(tr.created_at),
+      },
+    };
+  }
+
+  const { data: mk } = await sb
+    .from("marketer_profiles")
+    .select("*")
+    .eq("user_id", profile.id)
+    .maybeSingle();
+  if (!mk) return null;
+  return {
+    kind: "marketer",
+    data: {
+      id: String(profile.id),
+      businessName: String(mk.business_name),
+      buyerCategory: mk.buyer_category as BuyerCategory,
+      phone: String(profile.phone || ""),
+      aadhaarOrPan: maskAadhaarOrPan(String(mk.aadhaar_or_pan_masked)),
+      kycRefId: String(mk.kyc_ref_id),
+      deliveryAddress: String(mk.delivery_address),
+      gstOrTradeLicense: mk.gst_or_trade_license
+        ? String(mk.gst_or_trade_license)
+        : "",
+      verificationStatus: profile.verification_status as VerificationStatus,
+      verifiedBadge: Boolean(profile.verified_badge),
+      submittedAt: String(mk.created_at),
+    },
+  };
+}
+
+export async function syncFarmerRegistrationToSupabase(farmer: FarmerAccount) {
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb, user } = auth;
   const farmerUuid = toStableUuid(farmer.id);
 
   await safeExec(async () => {
     await sb.from("profiles").upsert({
       id: farmerUuid,
+      auth_user_id: user.id,
       role: "farmer",
       full_name: farmer.fullName,
       phone: farmer.phone,
-      verification_status: farmer.verificationStatus,
-      verified_badge: farmer.verifiedBadge,
+      verification_status: "pending",
+      verified_badge: false,
     });
     await sb.from("farmer_kyc_patta").upsert(
       {
@@ -87,10 +189,10 @@ export async function syncFarmerRegistrationToSupabase(farmer: FarmerAccount) {
         state: farmer.state,
         country: farmer.country,
         patta_details: farmer.pattaDetails,
-        verification_status: farmer.verificationStatus,
-        verified_badge: farmer.verifiedBadge,
+        verification_status: "pending",
+        verified_badge: false,
         submitted_at: farmer.submittedAt,
-        rejection_reason: farmer.rejectionReason ?? null,
+        rejection_reason: null,
       },
       { onConflict: "farmer_id" }
     );
@@ -98,8 +200,9 @@ export async function syncFarmerRegistrationToSupabase(farmer: FarmerAccount) {
 }
 
 export async function syncFarmerLandToSupabase(land: FarmerLand) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb } = auth;
   await safeExec(() =>
     sb.from("farmer_lands").upsert({
       id: toStableUuid(land.id),
@@ -115,13 +218,15 @@ export async function syncFarmerLandToSupabase(land: FarmerLand) {
 }
 
 export async function syncTransporterToSupabase(tr: TransporterAccount) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb, user } = auth;
   const userUuid = toStableUuid(tr.id);
 
   await safeExec(async () => {
     await sb.from("profiles").upsert({
       id: userUuid,
+      auth_user_id: user.id,
       role: "transporter",
       full_name: tr.fullName,
       phone: tr.phone,
@@ -147,13 +252,15 @@ export async function syncTransporterToSupabase(tr: TransporterAccount) {
 }
 
 export async function syncMarketerToSupabase(mk: MarketerAccount) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb, user } = auth;
   const userUuid = toStableUuid(mk.id);
 
   await safeExec(async () => {
     await sb.from("profiles").upsert({
       id: userUuid,
+      auth_user_id: user.id,
       role: "marketer",
       full_name: mk.businessName,
       phone: mk.phone,
@@ -183,8 +290,9 @@ export async function syncVerificationToSupabase(
   status: VerificationStatus,
   rejectionReason?: string
 ) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb } = auth;
   const userUuid = toStableUuid(id);
   const verifiedBadge = status === "verified";
 
@@ -229,8 +337,9 @@ export async function syncVerificationToSupabase(
 }
 
 export async function syncGovtOfficialToSupabase(gov: GovtOfficial) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb } = auth;
   await safeExec(() =>
     sb.from("govt_allowlist").upsert(
       {
@@ -250,16 +359,18 @@ export async function syncGovtOfficialToSupabase(gov: GovtOfficial) {
 }
 
 export async function deleteGovtOfficialInSupabase(id: string) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb } = auth;
   await safeExec(() =>
     sb.from("govt_allowlist").delete().eq("id", toStableUuid(id))
   );
 }
 
 export async function syncKmRateToSupabase(rate: KmRate) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb } = auth;
   await safeExec(() =>
     sb.from("km_rates").upsert(
       {
@@ -276,8 +387,9 @@ export async function syncKmRateToSupabase(rate: KmRate) {
 }
 
 export async function syncCropListingToSupabase(crop: CropListing) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb } = auth;
   await safeExec(() =>
     sb.from("crop_listings").upsert({
       id: toStableUuid(crop.id),
@@ -298,30 +410,54 @@ export async function syncCropListingToSupabase(crop: CropListing) {
   );
 }
 
+export async function syncOrderCropListingLockViaServer(payload: {
+  listingId: string;
+  orderId: string;
+  isOfflineSaleLocked: boolean;
+  availableQuantityKg?: number;
+}) {
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  await safeExec(() =>
+    fetch("/api/orders/sync", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${auth.accessToken}`,
+      },
+      body: JSON.stringify(payload),
+    })
+  );
+}
+
 export async function deleteCropListingInSupabase(listingId: string) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb } = auth;
   await safeExec(() =>
     sb.from("crop_listings").delete().eq("id", toStableUuid(listingId))
   );
 }
 
-export async function purgeExpiredListingsInSupabase() {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+export async function purgeExpiredListingsInSupabase(ownerUid?: string) {
+  const auth = await getSessionTokenAndUser();
+  if (!auth || !ownerUid) return;
+  const { sb } = auth;
   const cutoffIso = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   await safeExec(() =>
     sb
       .from("crop_listings")
       .delete()
+      .eq("farmer_id", ownerUid)
       .lte("expires_at", cutoffIso)
       .eq("is_offline_sale_locked", false)
   );
 }
 
 export async function syncMarketerOrderToSupabase(order: MarketerOrder) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb } = auth;
   await safeExec(() =>
     sb.from("marketer_orders").upsert({
       id: toStableUuid(order.id),
@@ -350,8 +486,9 @@ export async function syncMarketerOrderToSupabase(order: MarketerOrder) {
 }
 
 export async function syncTransportTripToSupabase(trip: TransportTrip) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb } = auth;
   await safeExec(() =>
     sb.from("transport_trips").upsert({
       id: toStableUuid(trip.id),
@@ -379,27 +516,33 @@ export async function syncTransportTripToSupabase(trip: TransportTrip) {
   );
 }
 
+/**
+ * Sends SMS notifications exclusively through server-side POST /api/sms
+ * (using SUPABASE_SERVICE_ROLE_KEY), never writing to `sms_notifications` from the browser.
+ */
 export async function syncSmsNotificationToSupabase(sms: SmsNotification) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
   await safeExec(() =>
-    sb.from("sms_notifications").upsert({
-      id: toStableUuid(sms.id),
-      recipient_role: sms.recipientRole,
-      recipient_phone: sms.recipientPhone,
-      order_id: sms.orderId ? toStableUuid(sms.orderId) : null,
-      message: sms.message,
-      sent_at: sms.createdAt,
+    fetch("/api/sms", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${auth.accessToken}`,
+      },
+      body: JSON.stringify(sms),
     })
   );
 }
 
 export async function syncUserReportToSupabase(rep: UserReport) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb, user } = auth;
   await safeExec(() =>
     sb.from("user_reports").upsert({
       id: toStableUuid(rep.id),
+      reporter_id: rep.reporterId ? toStableUuid(rep.reporterId) : user.id,
       reporter_role: rep.reporterRole,
       reporter_phone: rep.reporterPhone,
       reporter_email: rep.reporterEmail,
@@ -412,8 +555,9 @@ export async function syncUserReportToSupabase(rep: UserReport) {
 }
 
 export async function resolveUserReportInSupabase(id: string) {
-  const sb = getSupabaseClient();
-  if (!sb) return;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return;
+  const { sb } = auth;
   await safeExec(() =>
     sb
       .from("user_reports")
@@ -426,17 +570,18 @@ export async function resolveUserReportInSupabase(id: string) {
 }
 
 /**
- * Fetches live records from Supabase tables and overlays any populated tables
- * onto the current state snapshot while keeping local seed fallback for empty tables.
+ * Fetches live records ONLY for authenticated sessions (never as `anon`),
+ * respecting production_rls.sql scoping across all 12 tables.
  */
 export async function fetchLiveSupabaseSnapshot(
   current: SevaBotState
 ): Promise<Partial<SevaBotState> | null> {
-  const sb = getSupabaseClient();
-  if (!sb) return null;
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return null;
+  const { sb, user } = auth;
 
   try {
-    await purgeExpiredListingsInSupabase();
+    await purgeExpiredListingsInSupabase(user.id);
 
     const [
       profilesRes,
@@ -455,12 +600,17 @@ export async function fetchLiveSupabaseSnapshot(
       sb.from("profiles").select("*"),
       sb.from("farmer_kyc_patta").select("*"),
       sb.from("farmer_lands").select("*"),
-      sb.from("crop_listings").select("*"),
+      sb
+        .from("crop_listings")
+        .select("*")
+        .gt("expires_at", new Date().toISOString()),
       sb.from("transporter_profiles").select("*"),
       sb.from("marketer_profiles").select("*"),
       sb.from("marketer_orders").select("*"),
       sb.from("transport_trips").select("*"),
-      sb.from("govt_allowlist").select("*"),
+      sb
+        .from("govt_allowlist")
+        .select("id, email, official_name, designation, district, failed_attempts, locked_until, trusted_device_ids"),
       sb.from("km_rates").select("*"),
       sb.from("user_reports").select("*"),
       sb.from("sms_notifications").select("*"),
@@ -478,14 +628,15 @@ export async function fetchLiveSupabaseSnapshot(
       }
     }
 
-    if (Array.isArray(farmerKycRes.data) && farmerKycRes.data.length > 0) {
+    if (Array.isArray(farmerKycRes.data) && !farmerKycRes.error) {
       patch.farmers = farmerKycRes.data.map((row) => {
         const fid = String(row.farmer_id);
         const prof = profilesById.get(fid);
         return {
           id: fid,
-          fullName:
-            String(prof?.full_name || row.account_holder_name || "Farmer"),
+          fullName: String(
+            prof?.full_name || row.account_holder_name || "Farmer"
+          ),
           phone: String(prof?.phone || ""),
           aadhaarNumber: maskAadhaarNumber(String(row.aadhaar_masked)),
           aadhaarRefId: String(row.aadhaar_ref_id),
@@ -508,7 +659,7 @@ export async function fetchLiveSupabaseSnapshot(
       });
     }
 
-    if (Array.isArray(landsRes.data) && landsRes.data.length > 0) {
+    if (Array.isArray(landsRes.data) && !landsRes.error) {
       patch.farmerLands = landsRes.data.map((row) => ({
         id: String(row.id),
         farmerId: String(row.farmer_id),
@@ -522,7 +673,7 @@ export async function fetchLiveSupabaseSnapshot(
       }));
     }
 
-    if (Array.isArray(listingsRes.data) && listingsRes.data.length > 0) {
+    if (Array.isArray(listingsRes.data) && !listingsRes.error) {
       patch.cropListings = listingsRes.data.map((row) => ({
         id: String(row.id),
         farmerId: String(row.farmer_id),
@@ -540,10 +691,7 @@ export async function fetchLiveSupabaseSnapshot(
       }));
     }
 
-    if (
-      Array.isArray(transportersRes.data) &&
-      transportersRes.data.length > 0
-    ) {
+    if (Array.isArray(transportersRes.data) && !transportersRes.error) {
       patch.transporters = transportersRes.data.map((row) => {
         const uid = String(row.user_id);
         const prof = profilesById.get(uid);
@@ -565,7 +713,7 @@ export async function fetchLiveSupabaseSnapshot(
       });
     }
 
-    if (Array.isArray(marketersRes.data) && marketersRes.data.length > 0) {
+    if (Array.isArray(marketersRes.data) && !marketersRes.error) {
       patch.marketers = marketersRes.data.map((row) => {
         const uid = String(row.user_id);
         const prof = profilesById.get(uid);
@@ -587,7 +735,7 @@ export async function fetchLiveSupabaseSnapshot(
       });
     }
 
-    if (Array.isArray(ordersRes.data) && ordersRes.data.length > 0) {
+    if (Array.isArray(ordersRes.data) && !ordersRes.error) {
       patch.marketerOrders = ordersRes.data.map((row) => ({
         id: String(row.id),
         marketerId: String(row.marketer_id),
@@ -616,7 +764,7 @@ export async function fetchLiveSupabaseSnapshot(
       }));
     }
 
-    if (Array.isArray(tripsRes.data) && tripsRes.data.length > 0) {
+    if (Array.isArray(tripsRes.data) && !tripsRes.error) {
       patch.transportTrips = tripsRes.data.map((row) => ({
         id: String(row.id),
         orderId: row.order_id ? String(row.order_id) : undefined,
@@ -645,14 +793,14 @@ export async function fetchLiveSupabaseSnapshot(
       }));
     }
 
-    if (Array.isArray(govtRes.data) && govtRes.data.length > 0) {
+    if (Array.isArray(govtRes.data) && !govtRes.error) {
       patch.govtAllowlist = govtRes.data.map((row) => ({
         id: String(row.id),
         email: String(row.email),
         officialName: String(row.official_name),
         designation: String(row.designation),
         district: String(row.district || "Tamil Nadu"),
-        securityPin: String(row.pin_hash),
+        securityPin: "",
         failedAttempts: Number(row.failed_attempts ?? 0),
         lockedUntil: row.locked_until ? String(row.locked_until) : null,
         trustedDeviceIds: Array.isArray(row.trusted_device_ids)
@@ -661,7 +809,11 @@ export async function fetchLiveSupabaseSnapshot(
       }));
     }
 
-    if (Array.isArray(ratesRes.data) && ratesRes.data.length > 0) {
+    if (
+      Array.isArray(ratesRes.data) &&
+      ratesRes.data.length > 0 &&
+      !ratesRes.error
+    ) {
       patch.kmRates = ratesRes.data.map((row) => ({
         id: String(row.id),
         vehicleType: String(row.vehicle_type),
@@ -671,9 +823,10 @@ export async function fetchLiveSupabaseSnapshot(
       }));
     }
 
-    if (Array.isArray(reportsRes.data) && reportsRes.data.length > 0) {
+    if (Array.isArray(reportsRes.data) && !reportsRes.error) {
       patch.userReports = reportsRes.data.map((row) => ({
         id: String(row.id),
+        reporterId: row.reporter_id ? String(row.reporter_id) : undefined,
         reporterRole: row.reporter_role as UserReport["reporterRole"],
         reporterName: String(row.reporter_email || row.reporter_role || "User"),
         reporterPhone: String(row.reporter_phone || ""),
@@ -687,7 +840,7 @@ export async function fetchLiveSupabaseSnapshot(
       }));
     }
 
-    if (Array.isArray(smsRes.data) && smsRes.data.length > 0) {
+    if (Array.isArray(smsRes.data) && !smsRes.error) {
       patch.smsNotifications = smsRes.data.map((row) => ({
         id: String(row.id),
         recipientRole: row.recipient_role as SmsNotification["recipientRole"],
