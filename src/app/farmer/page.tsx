@@ -17,6 +17,7 @@ import {
   formatAuthError,
   PendingVerificationCard,
   PhoneOtpField,
+  PoliciesConsentField,
 } from "@/components/auth/AuthPrimitives";
 import { FarmerDashboard } from "@/components/farmer/FarmerDashboard";
 import { maskAadhaarNumber } from "@/lib/compliance";
@@ -52,6 +53,7 @@ export default function FarmerAuthPage() {
   const [stateName, setStateName] = useState("");
   const [country, setCountry] = useState("India");
   const [pattaDetails, setPattaDetails] = useState("");
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
 
   // Returning login fields
   const [loginPhone, setLoginPhone] = useState("");
@@ -89,7 +91,8 @@ export default function FarmerAuthPage() {
       setError(t.authErrors.invalid_phone);
       return;
     }
-    if (aadhaarNumber.replace(/\D/g, "").length !== 12) {
+    const isAlreadyMasked = /^XXXX-XXXX-\d{4}$/.test(aadhaarNumber);
+    if (!isAlreadyMasked && aadhaarNumber.replace(/\D/g, "").length !== 12) {
       setError(t.authErrors.invalid_aadhaar);
       return;
     }
@@ -98,6 +101,8 @@ export default function FarmerAuthPage() {
       return;
     }
     setError(null);
+    // Immediately minimize Aadhaar to masked last 4 digits before moving to Step 2.
+    setAadhaarNumber(maskAadhaarNumber(aadhaarNumber));
     if (!accountHolderName && fullName) {
       setAccountHolderName(fullName);
     }
@@ -120,10 +125,14 @@ export default function FarmerAuthPage() {
       setError(t.authErrors.required_fields);
       return;
     }
+    if (!acceptedPolicies) {
+      setError(t.authErrors.consent_required);
+      return;
+    }
     const res = registerFarmer({
       fullName: fullName || accountHolderName,
       phone,
-      aadhaarNumber,
+      aadhaarNumber: maskAadhaarNumber(aadhaarNumber),
       panNumber,
       bankAccountNumber,
       accountHolderName,
@@ -375,6 +384,12 @@ export default function FarmerAuthPage() {
                   className={bigInputCls}
                 />
               </div>
+
+              <PoliciesConsentField
+                checked={acceptedPolicies}
+                onChange={setAcceptedPolicies}
+                large
+              />
 
               <div className="flex flex-col gap-3 sm:flex-row">
                 <button

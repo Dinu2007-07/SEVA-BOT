@@ -8,6 +8,7 @@ import {
   formatAuthError,
   PendingVerificationCard,
   PhoneOtpField,
+  PoliciesConsentField,
 } from "@/components/auth/AuthPrimitives";
 import { TransporterDashboard } from "@/components/transporters/TransporterDashboard";
 import { useTranslation } from "@/lib/i18n";
@@ -38,6 +39,7 @@ export default function TransportersAuthPage() {
   const [capacityKg, setCapacityKg] = useState("1500");
   const [insuranceNumber, setInsuranceNumber] = useState("");
   const [bankOrUpi, setBankOrUpi] = useState("");
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
 
   // Returning Login
   const [loginPhone, setLoginPhone] = useState("");
@@ -83,6 +85,10 @@ export default function TransportersAuthPage() {
       !bankOrUpi.trim()
     ) {
       setError(t.authErrors.required_fields);
+      return;
+    }
+    if (!acceptedPolicies) {
+      setError(t.authErrors.consent_required);
       return;
     }
     const res = registerTransporter({
@@ -256,6 +262,11 @@ export default function TransportersAuthPage() {
               />
             </div>
           </div>
+
+          <PoliciesConsentField
+            checked={acceptedPolicies}
+            onChange={setAcceptedPolicies}
+          />
 
           <button
             type="submit"

@@ -38,7 +38,8 @@
     "pin_locked": "Too many wrong PIN attempts. Locked for {minutes} min.",
     "invalid_pin": "Incorrect 4-digit PIN. {attempts} attempts remaining.",
     "invalid_admin_credentials": "Invalid Super-Admin ID/Email, Password, or Security PIN.",
-    "invalid_pickup_otp": "Incorrect 4-digit Farmer Pickup OTP. Please check with the Farmer."
+    "invalid_pickup_otp": "Incorrect 4-digit Farmer Pickup OTP. Please check with the Farmer.",
+    "consent_required": "Please accept the Privacy Policy, Terms & Cancellation Rules to register."
   },
   "auth": {
     "sendOtp": "Get OTP",
@@ -54,6 +55,8 @@
     "continueBtn": "Continue",
     "submitBtn": "Submit",
     "backBtn": "Back",
+    "consentPrefix": "I agree to the",
+    "consentLinkText": "Privacy Policy, Terms & Cancellation Rules",
     "farmer": {
       "newFarmerBtn": "New Farmer",
       "returningFarmerBtn": "Already Registered",

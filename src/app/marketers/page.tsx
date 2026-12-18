@@ -8,6 +8,7 @@ import {
   formatAuthError,
   PendingVerificationCard,
   PhoneOtpField,
+  PoliciesConsentField,
 } from "@/components/auth/AuthPrimitives";
 import { MarketerDashboard } from "@/components/marketers/MarketerDashboard";
 import { maskAadhaarOrPan } from "@/lib/compliance";
@@ -46,6 +47,7 @@ export default function MarketersAuthPage() {
   const [aadhaarOrPan, setAadhaarOrPan] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [gstOrTradeLicense, setGstOrTradeLicense] = useState("");
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
 
   // Login
   const [loginPhone, setLoginPhone] = useState("");
@@ -92,11 +94,15 @@ export default function MarketersAuthPage() {
       setError(t.authErrors.required_fields);
       return;
     }
+    if (!acceptedPolicies) {
+      setError(t.authErrors.consent_required);
+      return;
+    }
     const res = registerMarketer({
       businessName,
       buyerCategory,
       phone,
-      aadhaarOrPan,
+      aadhaarOrPan: maskAadhaarOrPan(aadhaarOrPan),
       deliveryAddress,
       gstOrTradeLicense,
     });
@@ -252,6 +258,11 @@ export default function MarketersAuthPage() {
               className={inputCls}
             />
           </div>
+
+          <PoliciesConsentField
+            checked={acceptedPolicies}
+            onChange={setAcceptedPolicies}
+          />
 
           <button
             type="submit"

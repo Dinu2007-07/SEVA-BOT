@@ -101,6 +101,46 @@ export function ErrorBanner({ message }: { message: string | null }) {
   );
 }
 
+export function PoliciesConsentField({
+  checked,
+  onChange,
+  large = false,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  large?: boolean;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <label
+      className={`flex items-start gap-3 rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] px-4 py-3 cursor-pointer ${
+        large ? "text-sm" : "text-xs sm:text-sm"
+      }`}
+    >
+      <input
+        type="checkbox"
+        required
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 h-4 w-4 shrink-0 accent-[#1B4332]"
+      />
+      <span className="font-semibold text-[#1B261E] leading-relaxed">
+        {t.auth.consentPrefix}{" "}
+        <Link
+          href="/policies"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-extrabold text-[#1B4332] underline hover:text-[#2D6A4F]"
+        >
+          {t.auth.consentLinkText}
+        </Link>
+        .
+      </span>
+    </label>
+  );
+}
+
 interface PhoneOtpFieldProps {
   phone: string;
   onPhoneChange: (val: string) => void;

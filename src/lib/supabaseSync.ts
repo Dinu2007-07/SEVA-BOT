@@ -1,3 +1,7 @@
+import {
+  maskAadhaarNumber,
+  maskAadhaarOrPan,
+} from "@/lib/compliance";
 import { getSupabaseClient } from "@/lib/supabase";
 import type {
   BuyerCategory,
@@ -72,7 +76,7 @@ export async function syncFarmerRegistrationToSupabase(farmer: FarmerAccount) {
     await sb.from("farmer_kyc_patta").upsert(
       {
         farmer_id: farmerUuid,
-        aadhaar_masked: farmer.aadhaarNumber,
+        aadhaar_masked: maskAadhaarNumber(farmer.aadhaarNumber),
         aadhaar_ref_id: farmer.aadhaarRefId,
         pan_number: farmer.panNumber,
         bank_account_number: farmer.bankAccountNumber,
@@ -161,7 +165,7 @@ export async function syncMarketerToSupabase(mk: MarketerAccount) {
         user_id: userUuid,
         business_name: mk.businessName,
         buyer_category: mk.buyerCategory,
-        aadhaar_or_pan_masked: mk.aadhaarOrPan,
+        aadhaar_or_pan_masked: maskAadhaarOrPan(mk.aadhaarOrPan),
         kyc_ref_id: mk.kycRefId,
         delivery_address: mk.deliveryAddress,
         gst_or_trade_license: mk.gstOrTradeLicense ?? null,
@@ -483,7 +487,7 @@ export async function fetchLiveSupabaseSnapshot(
           fullName:
             String(prof?.full_name || row.account_holder_name || "Farmer"),
           phone: String(prof?.phone || ""),
-          aadhaarNumber: String(row.aadhaar_masked),
+          aadhaarNumber: maskAadhaarNumber(String(row.aadhaar_masked)),
           aadhaarRefId: String(row.aadhaar_ref_id),
           panNumber: String(row.pan_number),
           bankAccountNumber: String(row.bank_account_number),
@@ -570,7 +574,7 @@ export async function fetchLiveSupabaseSnapshot(
           businessName: String(row.business_name),
           buyerCategory: row.buyer_category as BuyerCategory,
           phone: String(prof?.phone || ""),
-          aadhaarOrPan: String(row.aadhaar_or_pan_masked),
+          aadhaarOrPan: maskAadhaarOrPan(String(row.aadhaar_or_pan_masked)),
           kycRefId: String(row.kyc_ref_id),
           deliveryAddress: String(row.delivery_address),
           gstOrTradeLicense: row.gst_or_trade_license

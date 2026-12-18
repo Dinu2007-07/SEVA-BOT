@@ -38,7 +38,8 @@
     "pin_locked": "बहुत अधिक गलत PIN प्रयास। {minutes} मिनट के लिए लॉक।",
     "invalid_pin": "गलत 4-अंकीय PIN। शेष प्रयास: {attempts}।",
     "invalid_admin_credentials": "अमान्य सुपर-एडमिन ID/ईमेल, पासवर्ड या सुरक्षा PIN।",
-    "invalid_pickup_otp": "गलत 4-अंकीय किसान पिकअप OTP। कृपया किसान से जांचें।"
+    "invalid_pickup_otp": "गलत 4-अंकीय किसान पिकअप OTP। कृपया किसान से जांचें।",
+    "consent_required": "पंजीकरण के लिए कृपया गोपनीयता नीति, शर्तें और रद्दीकरण नियम स्वीकार करें।"
   },
   "auth": {
     "sendOtp": "OTP प्राप्त करें",
@@ -54,6 +55,8 @@
     "continueBtn": "आगे बढ़ें",
     "submitBtn": "सबमिट करें",
     "backBtn": "वापस",
+    "consentPrefix": "मैं सहमत हूँ:",
+    "consentLinkText": "गोपनीयता नीति, शर्तें और रद्दीकरण नियम",
     "farmer": {
       "newFarmerBtn": "नया किसान",
       "returningFarmerBtn": "पहले से पंजीकृत",
