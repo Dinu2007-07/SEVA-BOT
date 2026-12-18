@@ -35,6 +35,7 @@ export interface FarmerAccount {
   id: string;
   fullName: string;
   phone: string;
+  email?: string;
   /** Masked Aadhaar (XXXX-XXXX-1234) only — UIDAI / DPDP compliant */
   aadhaarNumber: string;
   aadhaarRefId: string;
@@ -94,6 +95,7 @@ export interface TransporterAccount {
   id: string;
   fullName: string;
   phone: string;
+  email?: string;
   drivingLicense: string;
   vehicleRc: string;
   vehicleType: string;
@@ -113,6 +115,7 @@ export interface MarketerAccount {
   businessName: string;
   buyerCategory: BuyerCategory;
   phone: string;
+  email?: string;
   /** Masked Aadhaar (XXXX-XXXX-1234) or PAN — UIDAI / DPDP compliant */
   aadhaarOrPan: string;
   kycRefId: string;

@@ -41,7 +41,13 @@
     "invalid_pickup_otp": "Incorrect 4-digit Farmer Pickup OTP. Please check with the Farmer.",
     "consent_required": "Please accept the Privacy Policy, Terms & Cancellation Rules to register.",
     "otp_send_failed": "Could not send OTP. Check your number/email or SMS provider setup.",
-    "supabase_session_required": "Please verify your Email OTP session first."
+    "supabase_session_required": "Please verify your Email OTP session first.",
+    "invalid_email": "Enter a valid email address.",
+    "weak_password": "Password must be at least 6 characters.",
+    "email_already_registered": "This email is already registered. Please use Returning Login.",
+    "email_signup_failed": "Could not create account with this email. Please try again.",
+    "email_confirm_required": "Please confirm your email address from your inbox before logging in (or disable Confirm Email in Supabase Auth for instant pilot sign-up).",
+    "invalid_email_credentials": "Incorrect email or password."
   },
   "auth": {
     "sendOtp": "Get OTP",
@@ -60,6 +66,15 @@
     "backBtn": "Back",
     "consentPrefix": "I agree to the",
     "consentLinkText": "Privacy Policy, Terms & Cancellation Rules",
+    "emailMethodTab": "Email + Password",
+    "freeSmsTag": "FREE ₹0",
+    "phoneOtpMethodTab": "Phone OTP (SMS)",
+    "smsActivationNote": "SMS OTP requires Twilio/MSG91 activation in Supabase; use Email + Password above for ₹0 pilot onboarding.",
+    "emailAddressLabel": "Email Address",
+    "emailAddressPlaceholder": "name@example.com",
+    "passwordLabel": "Password (min 6 chars)",
+    "passwordPlaceholder": "••••••",
+    "phoneSavedForOrdersHint": "Saved for order alerts, pickup coordination, and future SMS updates.",
     "farmer": {
       "newFarmerBtn": "New Farmer",
       "returningFarmerBtn": "Already Registered",

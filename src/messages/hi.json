@@ -41,7 +41,13 @@
     "invalid_pickup_otp": "गलत 4-अंकीय किसान पिकअप OTP। कृपया किसान से जांचें।",
     "consent_required": "पंजीकरण के लिए कृपया गोपनीयता नीति, शर्तें और रद्दीकरण नियम स्वीकार करें।",
     "otp_send_failed": "OTP भेजा नहीं जा सका। कृपया अपना नंबर/ईमेल जांचें।",
-    "supabase_session_required": "कृपया पहले अपना ईमेल OTP सत्र सत्यापित करें।"
+    "supabase_session_required": "कृपया पहले अपना ईमेल OTP सत्र सत्यापित करें।",
+    "invalid_email": "मान्य ईमेल पता दर्ज करें।",
+    "weak_password": "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।",
+    "email_already_registered": "यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन का उपयोग करें।",
+    "email_signup_failed": "इस ईमेल से खाता नहीं बन सका। कृपया पुनः प्रयास करें।",
+    "email_confirm_required": "लॉगिन से पहले कृपया अपने इनबॉक्स से ईमेल की पुष्टि करें (या तुरंत पायलट पंजीकरण के लिए Supabase Auth में Confirm Email बंद करें)।",
+    "invalid_email_credentials": "गलत ईमेल या पासवर्ड।"
   },
   "auth": {
     "sendOtp": "OTP प्राप्त करें",
@@ -60,6 +66,15 @@
     "backBtn": "वापस",
     "consentPrefix": "मैं सहमत हूँ:",
     "consentLinkText": "गोपनीयता नीति, शर्तें और रद्दीकरण नियम",
+    "emailMethodTab": "ईमेल + पासवर्ड",
+    "freeSmsTag": "मुफ़्त ₹0",
+    "phoneOtpMethodTab": "फ़ोन OTP (SMS)",
+    "smsActivationNote": "SMS OTP के लिए Supabase में Twilio/MSG91 सक्रिय होना ज़रूरी है; ₹0 पायलट पंजीकरण के लिए ऊपर ईमेल + पासवर्ड चुनें।",
+    "emailAddressLabel": "ईमेल पता",
+    "emailAddressPlaceholder": "name@example.com",
+    "passwordLabel": "पासवर्ड (कम से कम 6 अक्षर)",
+    "passwordPlaceholder": "••••••",
+    "phoneSavedForOrdersHint": "ऑर्डर अपडेट, पिकअप समन्वय और भविष्य के SMS अलर्ट के लिए सहेजा जाएगा।",
     "farmer": {
       "newFarmerBtn": "नया किसान",
       "returningFarmerBtn": "पहले से पंजीकृत",

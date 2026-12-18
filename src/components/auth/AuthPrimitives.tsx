@@ -10,6 +10,7 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  Mail,
   Phone,
   ShieldCheck,
   Sparkles,
@@ -143,6 +144,144 @@ export function PoliciesConsentField({
         .
       </span>
     </label>
+  );
+}
+
+export type AuthMethod = "email" | "phone";
+
+export function AuthMethodToggle({
+  method,
+  onChange,
+  large = false,
+}: {
+  method: AuthMethod;
+  onChange: (m: AuthMethod) => void;
+  large?: boolean;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="space-y-1.5">
+      <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={() => onChange("email")}
+          className={`flex ${
+            large ? "min-h-13 px-3.5 text-sm sm:text-base" : "min-h-11 px-3 text-xs sm:text-sm"
+          } items-center justify-center gap-2 rounded-2xl border-2 font-extrabold transition cursor-pointer ${
+            method === "email"
+              ? "border-[#1B4332] bg-[#E5F3EB] text-[#1B4332]"
+              : "border-[#DFD7C4] bg-white text-[#4C5E52] hover:bg-[#FAF7F0]"
+          }`}
+        >
+          <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{t.auth.emailMethodTab}</span>
+          <span className="rounded-full bg-[#1B4332] px-2 py-0.5 text-[10px] font-extrabold text-[#52B788]">
+            {t.auth.freeSmsTag}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onChange("phone")}
+          className={`flex ${
+            large ? "min-h-13 px-3.5 text-sm sm:text-base" : "min-h-11 px-3 text-xs sm:text-sm"
+          } items-center justify-center gap-2 rounded-2xl border-2 font-extrabold transition cursor-pointer ${
+            method === "phone"
+              ? "border-[#1B4332] bg-[#E5F3EB] text-[#1B4332]"
+              : "border-[#DFD7C4] bg-white text-[#4C5E52] hover:bg-[#FAF7F0]"
+          }`}
+        >
+          <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{t.auth.phoneOtpMethodTab}</span>
+        </button>
+      </div>
+      {method === "phone" && isSupabaseConfigured && (
+        <p className="text-[11px] font-semibold text-[#92400E]">
+          {t.auth.smsActivationNote}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function EmailPasswordFields({
+  email,
+  onEmailChange,
+  password,
+  onPasswordChange,
+  phone,
+  onPhoneChange,
+  large = false,
+}: {
+  email: string;
+  onEmailChange: (v: string) => void;
+  password: string;
+  onPasswordChange: (v: string) => void;
+  phone?: string;
+  onPhoneChange?: (v: string) => void;
+  large?: boolean;
+}) {
+  const { t } = useTranslation();
+  const inputCls = large
+    ? "min-h-13 w-full rounded-2xl border border-[#CFC5B0] bg-white px-4 text-base font-semibold text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
+    : "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+            <Mail className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <span>{t.auth.emailAddressLabel}</span>
+          </label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => onEmailChange(e.target.value)}
+            placeholder={t.auth.emailAddressPlaceholder}
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+            <Lock className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <span>{t.auth.passwordLabel}</span>
+          </label>
+          <input
+            type="password"
+            minLength={6}
+            value={password}
+            onChange={(e) => onPasswordChange(e.target.value)}
+            placeholder={t.auth.passwordPlaceholder}
+            className={inputCls}
+          />
+        </div>
+      </div>
+
+      {onPhoneChange !== undefined && (
+        <div>
+          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+            <Phone className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <span>{t.auth.phoneLabel}</span>
+          </label>
+          <input
+            type="tel"
+            inputMode="numeric"
+            maxLength={10}
+            value={phone ?? ""}
+            onChange={(e) =>
+              onPhoneChange(e.target.value.replace(/\D/g, "").slice(0, 10))
+            }
+            placeholder={t.auth.phonePlaceholder}
+            className={inputCls}
+          />
+          <p className="mt-1 text-[11px] font-medium text-[#4C5E52]">
+            {t.auth.phoneSavedForOrdersHint}
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -12,12 +12,15 @@ import {
   UserPlus,
 } from "lucide-react";
 import {
+  AuthMethodToggle,
   AuthShell,
+  EmailPasswordFields,
   ErrorBanner,
   formatAuthError,
   PendingVerificationCard,
   PhoneOtpField,
   PoliciesConsentField,
+  type AuthMethod,
 } from "@/components/auth/AuthPrimitives";
 import { FarmerDashboard } from "@/components/farmer/FarmerDashboard";
 import { maskAadhaarNumber } from "@/lib/compliance";
@@ -31,22 +34,33 @@ export default function FarmerAuthPage() {
     activeFarmer,
     registerFarmer,
     loginFarmerByPhone,
+    signUpWithEmailPassword,
+    loginWithEmailPassword,
     loginRoleFromSupabase,
     logoutRole,
   } = useStore();
 
   const [mode, setMode] = useState<"signup" | "login">("signup");
+  const [authMethod, setAuthMethod] = useState<AuthMethod>("email");
   const [step, setStep] = useState<1 | 2>(1);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   // Step 1 fields
   const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [aadhaarNumber, setAadhaarNumber] = useState("");
   const [signupOtpVerified, setSignupOtpVerified] = useState(false);
   const [authUid, setAuthUid] = useState<string | null>(null);
 
-  // Step 2 fields
+  // Returning login fields
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginPhone, setLoginPhone] = useState("");
+  const [loginOtpVerified, setLoginOtpVerified] = useState(false);
+
   const [panNumber, setPanNumber] = useState("");
   const [bankAccountNumber, setBankAccountNumber] = useState("");
   const [accountHolderName, setAccountHolderName] = useState("");
@@ -57,10 +71,6 @@ export default function FarmerAuthPage() {
   const [country, setCountry] = useState("India");
   const [pattaDetails, setPattaDetails] = useState("");
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
-
-  // Returning login fields
-  const [loginPhone, setLoginPhone] = useState("");
-  const [loginOtpVerified, setLoginOtpVerified] = useState(false);
 
   const f = t.auth.farmer;
   const bigInputCls =
@@ -94,13 +104,22 @@ export default function FarmerAuthPage() {
       setError(t.authErrors.invalid_phone);
       return;
     }
+    if (authMethod === "email") {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setError(t.authErrors.invalid_email);
+        return;
+      }
+      if (password.length < 6) {
+        setError(t.authErrors.weak_password);
+        return;
+      }
+    } else if (!signupOtpVerified) {
+      setError(t.authErrors.invalid_otp);
+      return;
+    }
     const isAlreadyMasked = /^XXXX-XXXX-\d{4}$/.test(aadhaarNumber);
     if (!isAlreadyMasked && aadhaarNumber.replace(/\D/g, "").length !== 12) {
       setError(t.authErrors.invalid_aadhaar);
-      return;
-    }
-    if (!signupOtpVerified) {
-      setError(t.authErrors.invalid_otp);
       return;
     }
     setError(null);
@@ -112,8 +131,9 @@ export default function FarmerAuthPage() {
     setStep(2);
   };
 
-  const handleSubmitKyc = (e: React.FormEvent) => {
+  const handleSubmitKyc = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (
       !panNumber.trim() ||
       !bankAccountNumber.trim() ||
@@ -132,10 +152,24 @@ export default function FarmerAuthPage() {
       setError(t.authErrors.consent_required);
       return;
     }
+
+    let resolvedUid = authUid;
+    if (authMethod === "email") {
+      setBusy(true);
+      const authRes = await signUpWithEmailPassword(email, password);
+      setBusy(false);
+      if (!authRes.ok) {
+        setError(formatAuthError(t, authRes.errorCode));
+        return;
+      }
+      resolvedUid = authRes.data.uid;
+    }
+
     const res = registerFarmer({
-      idOverride: authUid ?? undefined,
+      idOverride: resolvedUid ?? undefined,
       fullName: fullName || accountHolderName,
       phone,
+      email: authMethod === "email" ? email : undefined,
       aadhaarNumber: maskAadhaarNumber(aadhaarNumber),
       panNumber,
       bankAccountNumber,
@@ -156,12 +190,30 @@ export default function FarmerAuthPage() {
 
   const handleReturningLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    if (authMethod === "email") {
+      setBusy(true);
+      const res = await loginWithEmailPassword(
+        "farmer",
+        loginEmail,
+        loginPassword
+      );
+      setBusy(false);
+      if (!res.ok) {
+        setError(formatAuthError(t, res.errorCode));
+        return;
+      }
+      setError(null);
+      return;
+    }
     if (!loginOtpVerified) {
       setError(t.authErrors.invalid_otp);
       return;
     }
     if (isSupabaseConfigured) {
+      setBusy(true);
       const liveRes = await loginRoleFromSupabase("farmer");
+      setBusy(false);
       if (!liveRes.ok) {
         setError(formatAuthError(t, liveRes.errorCode));
         return;
@@ -230,6 +282,15 @@ export default function FarmerAuthPage() {
 
           {step === 1 ? (
             <form onSubmit={handleNextStep} className="space-y-4">
+              <AuthMethodToggle
+                method={authMethod}
+                onChange={(m) => {
+                  setAuthMethod(m);
+                  setError(null);
+                }}
+                large
+              />
+
               <div>
                 <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
                   {f.fullNameLabel}
@@ -242,21 +303,33 @@ export default function FarmerAuthPage() {
                 />
               </div>
 
-              <PhoneOtpField
-                phone={phone}
-                onPhoneChange={(v) => {
-                  setPhone(v);
-                  setSignupOtpVerified(false);
-                  setAuthUid(null);
-                }}
-                otpVerified={signupOtpVerified}
-                onOtpVerified={(uid) => {
-                  setSignupOtpVerified(true);
-                  setAuthUid(uid ?? null);
-                }}
-                large
-                onError={setError}
-              />
+              {authMethod === "email" ? (
+                <EmailPasswordFields
+                  email={email}
+                  onEmailChange={setEmail}
+                  password={password}
+                  onPasswordChange={setPassword}
+                  phone={phone}
+                  onPhoneChange={setPhone}
+                  large
+                />
+              ) : (
+                <PhoneOtpField
+                  phone={phone}
+                  onPhoneChange={(v) => {
+                    setPhone(v);
+                    setSignupOtpVerified(false);
+                    setAuthUid(null);
+                  }}
+                  otpVerified={signupOtpVerified}
+                  onOtpVerified={(uid) => {
+                    setSignupOtpVerified(true);
+                    setAuthUid(uid ?? null);
+                  }}
+                  large
+                  onError={setError}
+                />
+              )}
 
               <div>
                 <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
@@ -290,7 +363,10 @@ export default function FarmerAuthPage() {
               </button>
             </form>
           ) : (
-            <form onSubmit={handleSubmitKyc} className="space-y-4">
+            <form
+              onSubmit={(e) => void handleSubmitKyc(e)}
+              className="space-y-4"
+            >
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
@@ -422,7 +498,8 @@ export default function FarmerAuthPage() {
                 </button>
                 <button
                   type="submit"
-                  className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-lg font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] cursor-pointer"
+                  disabled={busy}
+                  className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-lg font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
                 >
                   <CheckCircle2 className="h-5 w-5 text-[#52B788]" aria-hidden="true" />
                   <span>{f.submitKycBtn}</span>
@@ -436,21 +513,41 @@ export default function FarmerAuthPage() {
           onSubmit={(e) => void handleReturningLogin(e)}
           className="mt-5 space-y-5"
         >
-          <PhoneOtpField
-            phone={loginPhone}
-            onPhoneChange={(v) => {
-              setLoginPhone(v);
-              setLoginOtpVerified(false);
+          <AuthMethodToggle
+            method={authMethod}
+            onChange={(m) => {
+              setAuthMethod(m);
+              setError(null);
             }}
-            otpVerified={loginOtpVerified}
-            onOtpVerified={() => setLoginOtpVerified(true)}
             large
-            onError={setError}
           />
+
+          {authMethod === "email" ? (
+            <EmailPasswordFields
+              email={loginEmail}
+              onEmailChange={setLoginEmail}
+              password={loginPassword}
+              onPasswordChange={setLoginPassword}
+              large
+            />
+          ) : (
+            <PhoneOtpField
+              phone={loginPhone}
+              onPhoneChange={(v) => {
+                setLoginPhone(v);
+                setLoginOtpVerified(false);
+              }}
+              otpVerified={loginOtpVerified}
+              onOtpVerified={() => setLoginOtpVerified(true)}
+              large
+              onError={setError}
+            />
+          )}
 
           <button
             type="submit"
-            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-lg font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] cursor-pointer"
+            disabled={busy}
+            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-lg font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
           >
             <span>{f.loginBtn}</span>
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -463,28 +560,44 @@ export default function FarmerAuthPage() {
                 {t.common.demoHelperTitle}
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginPhone("9876543210");
-                    setLoginOtpVerified(true);
-                    setError(null);
-                  }}
-                  className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
-                >
-                  Verified: 9876543210 (Muthuvel)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginPhone("9876543211");
-                    setLoginOtpVerified(true);
-                    setError(null);
-                  }}
-                  className="rounded-xl bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A] cursor-pointer"
-                >
-                  Pending (6–12 hr): 9876543211 (Lakshmi)
-                </button>
+                {authMethod === "email" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginEmail("farmer@sevabot.in");
+                      setLoginPassword("SevaDemo@123");
+                      setError(null);
+                    }}
+                    className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
+                  >
+                    Verified: farmer@sevabot.in (Muthuvel)
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginPhone("9876543210");
+                        setLoginOtpVerified(true);
+                        setError(null);
+                      }}
+                      className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
+                    >
+                      Verified: 9876543210 (Muthuvel)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginPhone("9876543211");
+                        setLoginOtpVerified(true);
+                        setError(null);
+                      }}
+                      className="rounded-xl bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A] cursor-pointer"
+                    >
+                      Pending (6–12 hr): 9876543211 (Lakshmi)
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           )}

@@ -145,6 +145,7 @@ export interface FarmerSignUpInput {
   idOverride?: string;
   fullName: string;
   phone: string;
+  email?: string;
   aadhaarNumber: string;
   panNumber: string;
   bankAccountNumber: string;
@@ -161,6 +162,7 @@ export interface TransporterSignUpInput {
   idOverride?: string;
   fullName: string;
   phone: string;
+  email?: string;
   drivingLicense: string;
   vehicleRc: string;
   vehicleType: string;
@@ -174,6 +176,7 @@ export interface MarketerSignUpInput {
   businessName: string;
   buyerCategory: BuyerCategory;
   phone: string;
+  email?: string;
   aadhaarOrPan: string;
   deliveryAddress: string;
   gstOrTradeLicense?: string;
@@ -209,6 +212,15 @@ interface StoreContextValue {
     phone: string,
     token: string
   ) => Promise<AuthResult<{ uid: string | null }>>;
+  signUpWithEmailPassword: (
+    email: string,
+    password: string
+  ) => Promise<AuthResult<{ uid: string | null }>>;
+  loginWithEmailPassword: (
+    role: "farmer" | "transporter" | "marketer",
+    email: string,
+    password: string
+  ) => Promise<AuthResult<unknown>>;
   loginRoleFromSupabase: (
     role: "farmer" | "transporter" | "marketer"
   ) => Promise<AuthResult<unknown>>;
@@ -453,6 +465,105 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, data: { uid: data.user.id } };
   };
 
+  const signUpWithEmailPassword = async (
+    email: string,
+    password: string
+  ): Promise<AuthResult<{ uid: string | null }>> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { ok: false, errorCode: "invalid_email" };
+    }
+    if (password.length < 6) {
+      return { ok: false, errorCode: "weak_password" };
+    }
+    const sb = getSupabaseClient();
+    if (!sb) {
+      const duplicateLocal =
+        state.farmers.some((f) => f.email?.toLowerCase() === cleanEmail) ||
+        state.transporters.some((t) => t.email?.toLowerCase() === cleanEmail) ||
+        state.marketers.some((m) => m.email?.toLowerCase() === cleanEmail);
+      if (duplicateLocal) {
+        return { ok: false, errorCode: "email_already_registered" };
+      }
+      return { ok: true, data: { uid: null } };
+    }
+    const { data, error } = await sb.auth.signUp({
+      email: cleanEmail,
+      password,
+    });
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes("already registered") || msg.includes("already exists")) {
+        return { ok: false, errorCode: "email_already_registered" };
+      }
+      return { ok: false, errorCode: "email_signup_failed" };
+    }
+    if (!data.session || !data.user) {
+      return { ok: false, errorCode: "email_confirm_required" };
+    }
+    return { ok: true, data: { uid: data.user.id } };
+  };
+
+  const loginWithEmailPassword = async (
+    role: "farmer" | "transporter" | "marketer",
+    email: string,
+    password: string
+  ): Promise<AuthResult<unknown>> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { ok: false, errorCode: "invalid_email" };
+    }
+    if (password.length < 6) {
+      return { ok: false, errorCode: "invalid_email_credentials" };
+    }
+    const sb = getSupabaseClient();
+    if (!sb) {
+      if (role === "farmer") {
+        const match = state.farmers.find(
+          (f) => f.email?.toLowerCase() === cleanEmail
+        );
+        if (!match) return { ok: false, errorCode: "account_not_found" };
+        writeState({
+          ...state,
+          sessions: { ...state.sessions, farmerId: match.id },
+        });
+        return { ok: true, data: match };
+      }
+      if (role === "transporter") {
+        const match = state.transporters.find(
+          (t) => t.email?.toLowerCase() === cleanEmail
+        );
+        if (!match) return { ok: false, errorCode: "account_not_found" };
+        writeState({
+          ...state,
+          sessions: { ...state.sessions, transporterId: match.id },
+        });
+        return { ok: true, data: match };
+      }
+      const match = state.marketers.find(
+        (m) => m.email?.toLowerCase() === cleanEmail
+      );
+      if (!match) return { ok: false, errorCode: "account_not_found" };
+      writeState({
+        ...state,
+        sessions: { ...state.sessions, marketerId: match.id },
+      });
+      return { ok: true, data: match };
+    }
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    });
+    if (error || !data.session) {
+      const msg = error?.message.toLowerCase() ?? "";
+      if (msg.includes("email not confirmed")) {
+        return { ok: false, errorCode: "email_confirm_required" };
+      }
+      return { ok: false, errorCode: "invalid_email_credentials" };
+    }
+    return loginRoleFromSupabase(role);
+  };
+
   const loginRoleFromSupabase = async (
     role: "farmer" | "transporter" | "marketer"
   ): Promise<AuthResult<unknown>> => {
@@ -525,10 +636,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, errorCode: "phone_already_registered" };
     }
 
+    const cleanEmail = input.email?.trim().toLowerCase();
     const newFarmer: FarmerAccount = {
       id: input.idOverride || `farmer-${Date.now()}`,
       fullName: input.fullName.trim() || input.accountHolderName.trim(),
       phone: cleanPhone,
+      email: cleanEmail || undefined,
       aadhaarNumber: maskAadhaarNumber(input.aadhaarNumber),
       aadhaarRefId: createVerificationRefId(),
       panNumber: input.panNumber.trim().toUpperCase(),
@@ -908,10 +1021,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (state.transporters.some((t) => normalizePhone(t.phone) === cleanPhone)) {
       return { ok: false, errorCode: "phone_already_registered" };
     }
+    const cleanEmail = input.email?.trim().toLowerCase();
     const newTransporter: TransporterAccount = {
       id: input.idOverride || `trans-${Date.now()}`,
       fullName: input.fullName.trim(),
       phone: cleanPhone,
+      email: cleanEmail || undefined,
       drivingLicense: input.drivingLicense.trim().toUpperCase(),
       vehicleRc: input.vehicleRc.trim().toUpperCase(),
       vehicleType: input.vehicleType.trim(),
@@ -982,11 +1097,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (state.marketers.some((m) => normalizePhone(m.phone) === cleanPhone)) {
       return { ok: false, errorCode: "phone_already_registered" };
     }
+    const cleanEmail = input.email?.trim().toLowerCase();
     const newMarketer: MarketerAccount = {
       id: input.idOverride || `mkt-${Date.now()}`,
       businessName: input.businessName.trim(),
       buyerCategory: input.buyerCategory,
       phone: cleanPhone,
+      email: cleanEmail || undefined,
       aadhaarOrPan: maskAadhaarOrPan(input.aadhaarOrPan),
       kycRefId: createVerificationRefId(),
       deliveryAddress: input.deliveryAddress.trim(),
@@ -2079,6 +2196,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         verifyOtpCode,
         sendPhoneOtp,
         verifyPhoneOtp,
+        signUpWithEmailPassword,
+        loginWithEmailPassword,
         loginRoleFromSupabase,
         registerFarmer,
         loginFarmerByPhone,

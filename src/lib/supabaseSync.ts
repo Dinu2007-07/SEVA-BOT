@@ -85,6 +85,7 @@ export async function fetchAuthenticatedUserRecord(
         id: String(profile.id),
         fullName: String(profile.full_name || kyc.account_holder_name || "Farmer"),
         phone: String(profile.phone || ""),
+        email: profile.email ? String(profile.email) : user.email ?? undefined,
         aadhaarNumber: maskAadhaarNumber(String(kyc.aadhaar_masked)),
         aadhaarRefId: String(kyc.aadhaar_ref_id),
         panNumber: String(kyc.pan_number),
@@ -119,6 +120,7 @@ export async function fetchAuthenticatedUserRecord(
         id: String(profile.id),
         fullName: String(profile.full_name || "Transporter"),
         phone: String(profile.phone || ""),
+        email: profile.email ? String(profile.email) : user.email ?? undefined,
         drivingLicense: String(tr.driving_license),
         vehicleRc: String(tr.vehicle_rc),
         vehicleType: String(tr.vehicle_type),
@@ -146,6 +148,7 @@ export async function fetchAuthenticatedUserRecord(
       businessName: String(mk.business_name),
       buyerCategory: mk.buyer_category as BuyerCategory,
       phone: String(profile.phone || ""),
+      email: profile.email ? String(profile.email) : user.email ?? undefined,
       aadhaarOrPan: maskAadhaarOrPan(String(mk.aadhaar_or_pan_masked)),
       kycRefId: String(mk.kyc_ref_id),
       deliveryAddress: String(mk.delivery_address),
@@ -172,6 +175,7 @@ export async function syncFarmerRegistrationToSupabase(farmer: FarmerAccount) {
       role: "farmer",
       full_name: farmer.fullName,
       phone: farmer.phone,
+      email: farmer.email?.trim().toLowerCase() || user.email || null,
       verification_status: "pending",
       verified_badge: false,
     });
@@ -230,6 +234,7 @@ export async function syncTransporterToSupabase(tr: TransporterAccount) {
       role: "transporter",
       full_name: tr.fullName,
       phone: tr.phone,
+      email: tr.email?.trim().toLowerCase() || user.email || null,
       verification_status: tr.verificationStatus,
       verified_badge: tr.verifiedBadge,
     });
@@ -264,6 +269,7 @@ export async function syncMarketerToSupabase(mk: MarketerAccount) {
       role: "marketer",
       full_name: mk.businessName,
       phone: mk.phone,
+      email: mk.email?.trim().toLowerCase() || user.email || null,
       verification_status: mk.verificationStatus,
       verified_badge: mk.verifiedBadge,
     });
@@ -620,7 +626,7 @@ export async function fetchLiveSupabaseSnapshot(
 
     const profilesById = new Map<
       string,
-      { full_name?: string; phone?: string }
+      { full_name?: string; phone?: string; email?: string }
     >();
     if (Array.isArray(profilesRes.data)) {
       for (const row of profilesRes.data) {
@@ -638,6 +644,7 @@ export async function fetchLiveSupabaseSnapshot(
             prof?.full_name || row.account_holder_name || "Farmer"
           ),
           phone: String(prof?.phone || ""),
+          email: prof?.email ? String(prof.email) : undefined,
           aadhaarNumber: maskAadhaarNumber(String(row.aadhaar_masked)),
           aadhaarRefId: String(row.aadhaar_ref_id),
           panNumber: String(row.pan_number),
@@ -699,6 +706,7 @@ export async function fetchLiveSupabaseSnapshot(
           id: uid,
           fullName: String(prof?.full_name || "Transporter"),
           phone: String(prof?.phone || ""),
+          email: prof?.email ? String(prof.email) : undefined,
           drivingLicense: String(row.driving_license),
           vehicleRc: String(row.vehicle_rc),
           vehicleType: String(row.vehicle_type),
@@ -722,6 +730,7 @@ export async function fetchLiveSupabaseSnapshot(
           businessName: String(row.business_name),
           buyerCategory: row.buyer_category as BuyerCategory,
           phone: String(prof?.phone || ""),
+          email: prof?.email ? String(prof.email) : undefined,
           aadhaarOrPan: maskAadhaarOrPan(String(row.aadhaar_or_pan_masked)),
           kycRefId: String(row.kyc_ref_id),
           deliveryAddress: String(row.delivery_address),
