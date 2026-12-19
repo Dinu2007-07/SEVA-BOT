@@ -88,6 +88,7 @@ export default function LandingPage() {
                 <Link
                   key={role.id}
                   href={role.href}
+                  prefetch={true}
                   className={`group flex flex-col overflow-hidden rounded-3xl border bg-[#FAF7F0] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#FFFDF8] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] ${
                     isFarmer
                       ? "border-[#52B788] ring-1 ring-[#52B788]/30"

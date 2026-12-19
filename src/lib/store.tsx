@@ -2,8 +2,12 @@
 
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
   useSyncExternalStore,
 } from "react";
 import {
@@ -23,6 +27,7 @@ import {
   fetchAuthenticatedUserRecord,
   fetchLiveSupabaseSnapshot,
   getAuthenticatedSupabaseUid,
+  invalidateSupabaseSnapshotCache,
   resolveUserReportInSupabase,
   syncCropListingToSupabase,
   syncFarmerLandToSupabase,
@@ -388,8 +393,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
-    const hydrate = async () => {
-      const liveState = await fetchLiveSupabaseSnapshot(readSnapshot());
+    const hydrate = async (force = false) => {
+      const liveState = await fetchLiveSupabaseSnapshot(readSnapshot(), {
+        force,
+      });
       if (active && liveState) {
         writeState({
           ...readSnapshot(),
@@ -397,13 +404,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
       }
     };
-    void hydrate();
+    void hydrate(false);
 
     const sb = getSupabaseClient();
     const { data: sub } = sb
       ? sb.auth.onAuthStateChange((event) => {
-          if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-            void hydrate();
+          if (event === "SIGNED_IN") {
+            void hydrate(false);
           }
         })
       : { data: { subscription: null } };
@@ -571,7 +578,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!record) {
       return { ok: false, errorCode: "account_not_found" };
     }
-    const live = await fetchLiveSupabaseSnapshot(readSnapshot());
+    const live = await fetchLiveSupabaseSnapshot(readSnapshot(), { role });
     const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
 
     if (record.kind === "farmer") {
@@ -2153,6 +2160,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (role === "marketers") nextSessions.marketerId = null;
     if (role === "admin") nextSessions.adminId = null;
     writeState({ ...state, sessions: nextSessions });
+    invalidateSupabaseSnapshotCache();
     if (isSupabaseConfigured) {
       void getSupabaseClient()?.auth.signOut();
     }
@@ -2170,82 +2178,315 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     writeState(SEED_STATE);
   };
 
-  const activeFarmer =
-    state.farmers.find((f) => f.id === state.sessions.farmerId) ?? null;
-  const activeGovt =
-    state.govtAllowlist.find((g) => g.email === state.sessions.govtEmail) ??
-    null;
-  const activeTransporter =
-    state.transporters.find((t) => t.id === state.sessions.transporterId) ??
-    null;
-  const activeMarketer =
-    state.marketers.find((m) => m.id === state.sessions.marketerId) ?? null;
-  const activeAdmin =
-    state.admins.find((a) => a.id === state.sessions.adminId) ?? null;
+  const activeFarmer = useMemo(
+    () => state.farmers.find((f) => f.id === state.sessions.farmerId) ?? null,
+    [state.farmers, state.sessions.farmerId]
+  );
+  const activeGovt = useMemo(
+    () =>
+      state.govtAllowlist.find((g) => g.email === state.sessions.govtEmail) ??
+      null,
+    [state.govtAllowlist, state.sessions.govtEmail]
+  );
+  const activeTransporter = useMemo(
+    () =>
+      state.transporters.find((t) => t.id === state.sessions.transporterId) ??
+      null,
+    [state.transporters, state.sessions.transporterId]
+  );
+  const activeMarketer = useMemo(
+    () =>
+      state.marketers.find((m) => m.id === state.sessions.marketerId) ?? null,
+    [state.marketers, state.sessions.marketerId]
+  );
+  const activeAdmin = useMemo(
+    () => state.admins.find((a) => a.id === state.sessions.adminId) ?? null,
+    [state.admins, state.sessions.adminId]
+  );
+
+  const actionsMap = {
+    isCurrentGovtDeviceTrusted,
+    verifyOtpCode,
+    sendPhoneOtp,
+    verifyPhoneOtp,
+    signUpWithEmailPassword,
+    loginWithEmailPassword,
+    loginRoleFromSupabase,
+    registerFarmer,
+    loginFarmerByPhone,
+    checkGovtEmail,
+    checkGovtEmailAsync,
+    sendGovtEmailOtp,
+    verifyGovtEmailOtp,
+    trustGovtDevice,
+    verifyGovtPin,
+    verifyGovtPinAsync,
+    unlockGovtDemoLock,
+    addGovtOfficial,
+    removeGovtOfficial,
+    registerTransporter,
+    loginTransporterByPhone,
+    registerMarketer,
+    loginMarketerByPhone,
+    loginAdmin,
+    loginAdminAsync,
+    setVerificationStatus,
+    updateKmRate,
+    resolveUserReport,
+    resolveTripSos,
+    acknowledgeOverproduction,
+    updateFarmerLand,
+    toggleFarmerNotifications,
+    addCropListing,
+    renewCropListing,
+    deleteCropListing,
+    acceptMarketerTransportRequest,
+    cancelMarketerOrderByFarmer,
+    subscribeFarmerAiPlan,
+    bookFarmerTransport,
+    submitUserReport,
+    toggleTransporterOnline,
+    acceptTripRequest,
+    acceptPooledTrips,
+    declineTripRequest,
+    advanceTripWithOtp,
+    markTripDelivered,
+    triggerTripSos,
+    createMarketerOrder,
+    payMarketerOrder,
+    verifyMarketerDeliveryAndReleaseEscrow,
+    logoutRole,
+    resetDemoData,
+  };
+
+  const actionsRef = useRef(actionsMap);
+  useLayoutEffect(() => {
+    actionsRef.current = actionsMap;
+  });
+
+  const stableLogoutRole = useCallback(
+    (role: "farmer" | "government" | "transporters" | "marketers" | "admin") =>
+      actionsRef.current.logoutRole(role),
+    []
+  );
+
+  const stableActions = useMemo(
+    () => ({
+      isCurrentGovtDeviceTrusted: (email: string) =>
+        actionsRef.current.isCurrentGovtDeviceTrusted(email),
+      verifyOtpCode: (otp: string) => actionsRef.current.verifyOtpCode(otp),
+      sendPhoneOtp: (phone: string) => actionsRef.current.sendPhoneOtp(phone),
+      verifyPhoneOtp: (phone: string, token: string) =>
+        actionsRef.current.verifyPhoneOtp(phone, token),
+      signUpWithEmailPassword: (email: string, password: string) =>
+        actionsRef.current.signUpWithEmailPassword(email, password),
+      loginWithEmailPassword: (
+        role: "farmer" | "transporter" | "marketer",
+        email: string,
+        password: string
+      ) => actionsRef.current.loginWithEmailPassword(role, email, password),
+      loginRoleFromSupabase: (role: "farmer" | "transporter" | "marketer") =>
+        actionsRef.current.loginRoleFromSupabase(role),
+      registerFarmer: (input: FarmerSignUpInput) =>
+        actionsRef.current.registerFarmer(input),
+      loginFarmerByPhone: (phone: string) =>
+        actionsRef.current.loginFarmerByPhone(phone),
+      checkGovtEmail: (email: string) =>
+        actionsRef.current.checkGovtEmail(email),
+      checkGovtEmailAsync: (email: string) =>
+        actionsRef.current.checkGovtEmailAsync(email),
+      sendGovtEmailOtp: (email: string) =>
+        actionsRef.current.sendGovtEmailOtp(email),
+      verifyGovtEmailOtp: (email: string, token: string) =>
+        actionsRef.current.verifyGovtEmailOtp(email, token),
+      trustGovtDevice: (email: string) =>
+        actionsRef.current.trustGovtDevice(email),
+      verifyGovtPin: (email: string, pin: string) =>
+        actionsRef.current.verifyGovtPin(email, pin),
+      verifyGovtPinAsync: (email: string, pin: string) =>
+        actionsRef.current.verifyGovtPinAsync(email, pin),
+      unlockGovtDemoLock: (email: string) =>
+        actionsRef.current.unlockGovtDemoLock(email),
+      addGovtOfficial: (input: AddGovtOfficialInput) =>
+        actionsRef.current.addGovtOfficial(input),
+      removeGovtOfficial: (id: string) =>
+        actionsRef.current.removeGovtOfficial(id),
+      registerTransporter: (input: TransporterSignUpInput) =>
+        actionsRef.current.registerTransporter(input),
+      loginTransporterByPhone: (phone: string) =>
+        actionsRef.current.loginTransporterByPhone(phone),
+      registerMarketer: (input: MarketerSignUpInput) =>
+        actionsRef.current.registerMarketer(input),
+      loginMarketerByPhone: (phone: string) =>
+        actionsRef.current.loginMarketerByPhone(phone),
+      loginAdmin: (identifier: string, password: string, pin: string) =>
+        actionsRef.current.loginAdmin(identifier, password, pin),
+      loginAdminAsync: (identifier: string, password: string, pin: string) =>
+        actionsRef.current.loginAdminAsync(identifier, password, pin),
+      setVerificationStatus: (
+        role: "farmer" | "transporter" | "marketer",
+        id: string,
+        status: VerificationStatus,
+        rejectionReason?: string
+      ) =>
+        actionsRef.current.setVerificationStatus(
+          role,
+          id,
+          status,
+          rejectionReason
+        ),
+      updateKmRate: (id: string, baseFare: number, ratePerKm: number) =>
+        actionsRef.current.updateKmRate(id, baseFare, ratePerKm),
+      resolveUserReport: (id: string) =>
+        actionsRef.current.resolveUserReport(id),
+      resolveTripSos: (tripId: string) =>
+        actionsRef.current.resolveTripSos(tripId),
+      acknowledgeOverproduction: (alertId: string) =>
+        actionsRef.current.acknowledgeOverproduction(alertId),
+      updateFarmerLand: (
+        farmerId: string,
+        input: {
+          totalAcres: number;
+          cents: number;
+          landInUse: number;
+          district: string;
+          primaryCrops: string[];
+        }
+      ) => actionsRef.current.updateFarmerLand(farmerId, input),
+      toggleFarmerNotifications: (farmerId: string) =>
+        actionsRef.current.toggleFarmerNotifications(farmerId),
+      addCropListing: (input: {
+        farmerId: string;
+        cropName: string;
+        availableQuantityKg: number;
+        expectedPricePerKg: number;
+        district: string;
+        transportAvailable: boolean;
+        expiresAt: string;
+      }) => actionsRef.current.addCropListing(input),
+      renewCropListing: (listingId: string, hours?: number) =>
+        actionsRef.current.renewCropListing(listingId, hours),
+      deleteCropListing: (listingId: string) =>
+        actionsRef.current.deleteCropListing(listingId),
+      acceptMarketerTransportRequest: (
+        orderId: string,
+        updatedPricePerKg: number
+      ) =>
+        actionsRef.current.acceptMarketerTransportRequest(
+          orderId,
+          updatedPricePerKg
+        ),
+      cancelMarketerOrderByFarmer: (orderId: string) =>
+        actionsRef.current.cancelMarketerOrderByFarmer(orderId),
+      subscribeFarmerAiPlan: (
+        farmerId: string,
+        planName: string,
+        amountInr: number,
+        paymentMethod: "UPI" | "Card" | "NetBanking"
+      ) =>
+        actionsRef.current.subscribeFarmerAiPlan(
+          farmerId,
+          planName,
+          amountInr,
+          paymentMethod
+        ),
+      bookFarmerTransport: (input: {
+        farmerId: string;
+        pickupLocation: string;
+        dropLocation: string;
+        cropName: string;
+        weightKg: number;
+        vehicleType: string;
+        kmDistance: number;
+        basePickupCharge: number;
+        fare: number;
+        paymentMethod: "UPI" | "Card" | "NetBanking";
+      }) => actionsRef.current.bookFarmerTransport(input),
+      submitUserReport: (input: {
+        reporterRole: "farmer" | "transporter" | "marketer" | "government";
+        reporterName: string;
+        reporterPhone: string;
+        reporterEmail?: string;
+        title: string;
+        description: string;
+      }) => actionsRef.current.submitUserReport(input),
+      toggleTransporterOnline: (transporterId: string) =>
+        actionsRef.current.toggleTransporterOnline(transporterId),
+      acceptTripRequest: (
+        tripId: string,
+        transporterId: string,
+        fareOverride?: number,
+        basePickupCharge?: number
+      ) =>
+        actionsRef.current.acceptTripRequest(
+          tripId,
+          transporterId,
+          fareOverride,
+          basePickupCharge
+        ),
+      acceptPooledTrips: (
+        tripIds: string[],
+        transporterId: string,
+        summary: { basePickupCharge: number; totalFare: number }
+      ) => actionsRef.current.acceptPooledTrips(tripIds, transporterId, summary),
+      declineTripRequest: (tripId: string, transporterId: string) =>
+        actionsRef.current.declineTripRequest(tripId, transporterId),
+      advanceTripWithOtp: (tripId: string, enteredOtp: string) =>
+        actionsRef.current.advanceTripWithOtp(tripId, enteredOtp),
+      markTripDelivered: (
+        tripId: string,
+        qualityProof?: { passed: boolean; photoRef: string }
+      ) => actionsRef.current.markTripDelivered(tripId, qualityProof),
+      triggerTripSos: (tripId: string) =>
+        actionsRef.current.triggerTripSos(tripId),
+      createMarketerOrder: (input: {
+        marketerId: string;
+        listingId: string;
+        quantityKg: number;
+        transportMode:
+          | "farmer_provided"
+          | "sevabot_transporter"
+          | "farmer_requested";
+        vehicleType?: string;
+        kmDistance?: number;
+        transportFare?: number;
+        deliveryAddress?: string;
+      }) => actionsRef.current.createMarketerOrder(input),
+      payMarketerOrder: (
+        orderId: string,
+        paymentMethod: "UPI" | "Card" | "NetBanking"
+      ) => actionsRef.current.payMarketerOrder(orderId, paymentMethod),
+      verifyMarketerDeliveryAndReleaseEscrow: (orderId: string) =>
+        actionsRef.current.verifyMarketerDeliveryAndReleaseEscrow(orderId),
+      logoutRole: stableLogoutRole,
+      resetDemoData: () => actionsRef.current.resetDemoData(),
+    }),
+    [stableLogoutRole]
+  );
+
+  const contextValue = useMemo<StoreContextValue>(
+    () => ({
+      state,
+      activeFarmer,
+      activeGovt,
+      activeTransporter,
+      activeMarketer,
+      activeAdmin,
+      ...stableActions,
+    }),
+    [
+      state,
+      activeFarmer,
+      activeGovt,
+      activeTransporter,
+      activeMarketer,
+      activeAdmin,
+      stableActions,
+    ]
+  );
 
   return (
-    <StoreContext.Provider
-      value={{
-        state,
-        activeFarmer,
-        activeGovt,
-        activeTransporter,
-        activeMarketer,
-        activeAdmin,
-        isCurrentGovtDeviceTrusted,
-        verifyOtpCode,
-        sendPhoneOtp,
-        verifyPhoneOtp,
-        signUpWithEmailPassword,
-        loginWithEmailPassword,
-        loginRoleFromSupabase,
-        registerFarmer,
-        loginFarmerByPhone,
-        checkGovtEmail,
-        checkGovtEmailAsync,
-        sendGovtEmailOtp,
-        verifyGovtEmailOtp,
-        trustGovtDevice,
-        verifyGovtPin,
-        verifyGovtPinAsync,
-        unlockGovtDemoLock,
-        addGovtOfficial,
-        removeGovtOfficial,
-        registerTransporter,
-        loginTransporterByPhone,
-        registerMarketer,
-        loginMarketerByPhone,
-        loginAdmin,
-        loginAdminAsync,
-        setVerificationStatus,
-        updateKmRate,
-        resolveUserReport,
-        resolveTripSos,
-        acknowledgeOverproduction,
-        updateFarmerLand,
-        toggleFarmerNotifications,
-        addCropListing,
-        renewCropListing,
-        deleteCropListing,
-        acceptMarketerTransportRequest,
-        cancelMarketerOrderByFarmer,
-        subscribeFarmerAiPlan,
-        bookFarmerTransport,
-        submitUserReport,
-        toggleTransporterOnline,
-        acceptTripRequest,
-        acceptPooledTrips,
-        declineTripRequest,
-        advanceTripWithOtp,
-        markTripDelivered,
-        triggerTripSos,
-        createMarketerOrder,
-        payMarketerOrder,
-        verifyMarketerDeliveryAndReleaseEscrow,
-        logoutRole,
-        resetDemoData,
-      }}
-    >
+    <StoreContext.Provider value={contextValue}>
       {children}
     </StoreContext.Provider>
   );

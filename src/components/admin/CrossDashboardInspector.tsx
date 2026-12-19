@@ -28,6 +28,7 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
         </div>
         <Link
           href={`/${role}`}
+          prefetch={true}
           className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#1B4332] px-3.5 py-1.5 text-xs font-bold text-[#FAF7F0] hover:bg-[#245741]"
         >
           <span>{ad.actions.openRoute}</span>

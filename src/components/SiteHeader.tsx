@@ -19,13 +19,14 @@ export function SiteHeader({ showBackHome = false }: SiteHeaderProps) {
           {showBackHome && (
             <Link
               href="/"
+              prefetch={true}
               className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#DFD7C4] bg-[#F4EFE4] px-3 py-2 text-sm font-semibold text-[#1B4332] transition hover:bg-[#EBE3D2]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{t.common.backToHome}</span>
             </Link>
           )}
-          <Link href="/" className="flex items-center gap-2.5 group">
+          <Link href="/" prefetch={true} className="flex items-center gap-2.5 group">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1B4332] text-[#52B788] shadow-sm transition group-hover:bg-[#245741]">
               <Leaf className="h-6 w-6" aria-hidden="true" />
             </span>
