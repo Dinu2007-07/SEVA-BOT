@@ -325,15 +325,15 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
           onClick={() => handleSelectTopic("crop")}
           className={`flex min-h-14 items-center justify-between gap-2 rounded-2xl border-2 px-4 py-3 text-left transition cursor-pointer ${
             topic === "crop"
-              ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-              : "border-[#B7DFC7] bg-[#E5F3EB] text-[#1B4332]"
+              ? "border-[#059669] bg-[#059669] text-white"
+              : "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
           }`}
         >
           <span className="flex items-center gap-2 text-sm font-extrabold">
             <Sprout className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{ai.cropTopic}</span>
           </span>
-          <span className="rounded-full bg-[#52B788] px-2.5 py-0.5 text-[11px] font-extrabold text-[#0F291E]">
+          <span className="rounded-full bg-[#10B981] px-2.5 py-0.5 text-[11px] font-extrabold text-[#06140F]">
             {ai.freeBadge}
           </span>
         </button>
@@ -343,7 +343,7 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
           onClick={() => handleSelectTopic("market")}
           className={`flex min-h-14 items-center justify-between gap-2 rounded-2xl border-2 px-4 py-3 text-left transition cursor-pointer ${
             topic === "market"
-              ? "border-[#92400E] bg-[#92400E] text-[#FAF7F0]"
+              ? "border-[#92400E] bg-[#92400E] text-white"
               : "border-[#FCD34D] bg-[#FFFBEB] text-[#78350F]"
           }`}
         >
@@ -361,7 +361,7 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
           onClick={() => handleSelectTopic("profit")}
           className={`flex min-h-14 items-center justify-between gap-2 rounded-2xl border-2 px-4 py-3 text-left transition cursor-pointer ${
             topic === "profit"
-              ? "border-[#92400E] bg-[#92400E] text-[#FAF7F0]"
+              ? "border-[#92400E] bg-[#92400E] text-white"
               : "border-[#FCD34D] bg-[#FFFBEB] text-[#78350F]"
           }`}
         >
@@ -398,7 +398,7 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
                 onClick={() => setPayMethod(method)}
                 className={`min-h-10 rounded-xl border px-4 text-xs font-extrabold cursor-pointer ${
                   payMethod === method
-                    ? "border-[#1B4332] bg-[#1B4332] text-white"
+                    ? "border-[#059669] bg-[#059669] text-white"
                     : "border-[#FDE68A] bg-white text-[#78350F]"
                 }`}
               >
@@ -411,9 +411,9 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
             type="button"
             disabled={subscribing}
             onClick={() => void handleSubscribePaidPlan()}
-            className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+            className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-[#059669] px-6 text-sm font-extrabold text-white hover:bg-[#047857] cursor-pointer"
           >
-            {subscribing ? <Loader2 className="h-4 w-4 animate-spin text-[#52B788]" aria-hidden="true" /> : <CreditCard className="h-4 w-4 text-[#52B788]" aria-hidden="true" />}
+            {subscribing ? <Loader2 className="h-4 w-4 animate-spin text-[#ECFDF5]" aria-hidden="true" /> : <CreditCard className="h-4 w-4 text-[#ECFDF5]" aria-hidden="true" />}
             <span>
               {ai.unlockPlanBtn.replace("{price}", String(activePaidPrice))}
             </span>
@@ -431,11 +431,11 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
             key={msg.id}
             className={`rounded-3xl p-5 shadow-xs ${
               msg.sender === "ai"
-                ? "border border-[#B7DFC7] bg-[#FAF7F0]"
-                : "ml-6 border border-[#DFD7C4] bg-[#E5F3EB]"
+                ? "border border-[#A7F3D0] bg-white"
+                : "ml-6 border border-[#D8E4DD] bg-[#ECFDF5]"
             }`}
           >
-            <p className="text-base leading-relaxed font-medium text-[#1B261E]">
+            <p className="text-base leading-relaxed font-medium text-[#0F1F18]">
               {msg.text}
             </p>
 
@@ -447,7 +447,7 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
                   className={`inline-flex min-h-11 items-center gap-2 rounded-2xl px-4 py-2 text-sm font-extrabold transition cursor-pointer ${
                     speakingId === msg.id
                       ? "bg-[#B91C1C] text-white"
-                      : "bg-[#1B4332] text-[#FAF7F0] hover:bg-[#245741]"
+                      : "bg-[#059669] text-white hover:bg-[#047857]"
                   }`}
                 >
                   {speakingId === msg.id ? (
@@ -457,14 +457,14 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
                     </>
                   ) : (
                     <>
-                      <Volume2 className="h-4 w-4 text-[#52B788]" aria-hidden="true" />
+                      <Volume2 className="h-4 w-4 text-[#ECFDF5]" aria-hidden="true" />
                       <span>{ai.listenBtn}</span>
                     </>
                   )}
                 </button>
 
                 {isTopicUnlocked && (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2D6A4F]">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#059669]">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
                       {t.brand.name} AI
@@ -478,7 +478,7 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
         ))}
 
         {loadingAi && (
-          <div className="flex items-center gap-2 rounded-3xl border border-[#B7DFC7] bg-[#FAF7F0] p-4 text-sm font-bold text-[#1B4332]">
+          <div className="flex items-center gap-2 rounded-3xl border border-[#A7F3D0] bg-white p-4 text-sm font-bold text-[#065F46]">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             <span>{t.brand.name} AI...</span>
           </div>
@@ -486,7 +486,7 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
       </div>
 
       {/* Voice Mic + Follow-Up Chat Bar */}
-      <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-4 space-y-3 shadow-sm">
+      <div className="rounded-3xl border border-[#D8E4DD] bg-white p-4 space-y-3 shadow-sm">
         {voiceError && (
           <p className="text-xs font-semibold text-[#92400E]">
             {ai.voiceUnsupported}
@@ -507,7 +507,7 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
             className={`inline-flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-2xl px-5 text-base font-extrabold transition cursor-pointer disabled:opacity-50 ${
               listening
                 ? "bg-[#B91C1C] text-white animate-pulse"
-                : "bg-[#40916C] text-white hover:bg-[#2D6A4F]"
+                : "bg-[#10B981] text-white hover:bg-[#059669]"
             }`}
           >
             {listening ? (
@@ -523,13 +523,13 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder={ai.inputPlaceholder}
-            className="min-h-13 flex-1 rounded-2xl border border-[#CFC5B0] bg-white px-4 text-base font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
+            className="min-h-13 flex-1 rounded-2xl border border-[#C7D6CE] bg-white px-4 text-base font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none"
           />
 
           <button
             type="submit"
             disabled={loadingAi}
-            className="inline-flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-base font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#059669] px-6 text-base font-extrabold text-white hover:bg-[#047857] cursor-pointer disabled:opacity-50"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             <span>{ai.sendBtn}</span>

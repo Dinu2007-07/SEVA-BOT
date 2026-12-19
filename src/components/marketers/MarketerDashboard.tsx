@@ -198,29 +198,29 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
   };
 
   const inputCls =
-    "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    "min-h-11 w-full rounded-xl border border-[#C7D6CE] bg-white px-3.5 text-sm font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[#F4F8F5]">
       <SiteHeader showBackHome />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 space-y-6">
-        {/* Header Bar */}
-        <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
+      <main className="seva-fade-in mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 space-y-6">
+        {/* Header Bar — Obsidian Forest */}
+        <section className="rounded-3xl border border-[#10B981]/25 bg-gradient-to-br from-[#06140F] via-[#0B261C] to-[#06140F] p-5 text-white shadow-md sm:p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#1B4332] text-[#52B788]">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#10B981]/35 bg-[#06140F] text-[#10B981]">
                 <ShoppingBasket className="h-7 w-7" aria-hidden="true" />
               </div>
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1B4332] px-3 py-0.5 text-xs font-bold text-[#FAF7F0]">
-                  <BadgeCheck className="h-3.5 w-3.5 text-[#52B788]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-3 py-0.5 text-xs font-bold text-white">
+                  <BadgeCheck className="h-3.5 w-3.5 text-white" aria-hidden="true" />
                   <span>{t.auth.marketers.verifiedBadge}</span>
                 </span>
-                <h1 className="mt-1 text-xl font-extrabold text-[#1B261E]">
+                <h1 className="mt-1 text-xl font-extrabold text-white">
                   {marketer.businessName}
                 </h1>
-                <p className="text-xs font-semibold text-[#4C5E52]">
+                <p className="text-xs font-semibold text-[#D1E7DC]">
                   {t.auth.marketers.categories[marketer.buyerCategory]} ·{" "}
                   {marketer.deliveryAddress}
                 </p>
@@ -230,9 +230,9 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
             <button
               type="button"
               onClick={() => logoutRole("marketers")}
-              className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-2xl border border-[#DFD7C4] bg-white px-4 text-sm font-bold text-[#1B261E] hover:bg-[#EBE3D2] cursor-pointer"
+              className="seva-interactive inline-flex min-h-11 items-center gap-1.5 self-start rounded-2xl border border-[#10B981]/30 bg-[#0B261C] px-4 text-sm font-bold text-white hover:bg-[#12382A] cursor-pointer"
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <LogOut className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
               <span>{t.common.logout}</span>
             </button>
           </div>
@@ -241,10 +241,10 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
             <button
               type="button"
               onClick={() => setActiveTab("marketplace")}
-              className={`min-h-12 rounded-2xl border px-4 text-sm font-bold transition cursor-pointer ${
+              className={`seva-interactive min-h-12 rounded-2xl border px-4 text-sm font-bold cursor-pointer ${
                 activeTab === "marketplace"
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                  : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                  ? "border-[#10B981] bg-[#059669] text-white shadow-sm"
+                  : "border-[#10B981]/25 bg-[#06140F]/70 text-[#D1E7DC] hover:bg-[#12382A] hover:text-white"
               }`}
             >
               {md.tabs.marketplace}
@@ -252,18 +252,18 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
             <button
               type="button"
               onClick={() => setActiveTab("orders")}
-              className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-bold transition cursor-pointer ${
+              className={`seva-interactive flex min-h-12 items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-bold cursor-pointer ${
                 activeTab === "orders"
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                  : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                  ? "border-[#10B981] bg-[#059669] text-white shadow-sm"
+                  : "border-[#10B981]/25 bg-[#06140F]/70 text-[#D1E7DC] hover:bg-[#12382A] hover:text-white"
               }`}
             >
               <span>{md.tabs.orders}</span>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                   activeTab === "orders"
-                    ? "bg-[#52B788] text-[#0F291E]"
-                    : "bg-[#DFD7C4] text-[#1B261E]"
+                    ? "bg-[#06140F] text-[#D4AF37]"
+                    : "bg-[#D4AF37]/20 text-[#FDE68A]"
                 }`}
               >
                 {myOrders.length}
@@ -274,9 +274,9 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
 
         {/* 3-Step Order Flow Panel (when active) */}
         {(selectedListing || liveActiveOrder) && (
-          <section className="rounded-3xl border-2 border-[#40916C] bg-[#FAF7F0] p-5 sm:p-6 shadow-md space-y-5">
+          <section className="rounded-3xl border-2 border-[#40916C] bg-white p-5 sm:p-6 shadow-md space-y-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-extrabold text-[#1B4332]">
+              <h2 className="text-lg font-extrabold text-[#065F46]">
                 {md.orderFlow.title}
               </h2>
               <button
@@ -285,7 +285,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                   setSelectedListing(null);
                   setActiveOrderId(null);
                 }}
-                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#DFD7C4] bg-white px-3 text-xs font-bold text-[#1B261E] cursor-pointer"
+                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#D8E4DD] bg-white px-3 text-xs font-bold text-[#0F1F18] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{md.orderFlow.closeBtn}</span>
@@ -303,8 +303,8 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                   key={s.num}
                   className={`rounded-xl border px-2 py-2.5 ${
                     flowStep >= s.num
-                      ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                      : "border-[#DFD7C4] bg-white text-[#4C5E52]"
+                      ? "border-[#059669] bg-[#059669] text-white"
+                      : "border-[#D8E4DD] bg-white text-[#435A4E]"
                   }`}
                 >
                   {s.label}
@@ -314,12 +314,12 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
 
             {/* Step 1: Quantity */}
             {flowStep === 1 && selectedListing && (
-              <div className="rounded-2xl border border-[#DFD7C4] bg-white p-5 space-y-4">
+              <div className="rounded-2xl border border-[#D8E4DD] bg-white p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-base font-extrabold text-[#1B261E]">
+                  <div className="text-base font-extrabold text-[#0F1F18]">
                     {selectedListing.cropName} ({selectedListing.district})
                   </div>
-                  <div className="text-sm font-extrabold text-[#1B4332]">
+                  <div className="text-sm font-extrabold text-[#065F46]">
                     ₹{selectedListing.expectedPricePerKg}/kg ·{" "}
                     {selectedListing.availableQuantityKg} kg max
                   </div>
@@ -327,7 +327,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                    <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                       {md.orderFlow.qtyLabel}
                     </label>
                     <input
@@ -339,11 +339,11 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                       className={inputCls}
                     />
                   </div>
-                  <div className="rounded-xl bg-[#E5F3EB] p-3.5 flex flex-col justify-center">
-                    <span className="text-xs font-bold text-[#1B4332]">
+                  <div className="rounded-xl bg-[#ECFDF5] p-3.5 flex flex-col justify-center">
+                    <span className="text-xs font-bold text-[#065F46]">
                       {md.orderFlow.cropSubtotal}
                     </span>
-                    <span className="text-2xl font-extrabold text-[#1B4332]">
+                    <span className="text-2xl font-extrabold text-[#065F46]">
                       ₹
                       {(
                         Math.min(
@@ -358,7 +358,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                 <button
                   type="button"
                   onClick={() => setFlowStep(2)}
-                  className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                  className="min-h-12 w-full rounded-2xl bg-[#059669] px-6 text-sm font-extrabold text-white hover:bg-[#047857] cursor-pointer"
                 >
                   {md.orderFlow.nextBtn}
                 </button>
@@ -367,24 +367,24 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
 
             {/* Step 2: Choose Transport */}
             {flowStep === 2 && selectedListing && (
-              <div className="rounded-2xl border border-[#DFD7C4] bg-white p-5 space-y-4">
+              <div className="rounded-2xl border border-[#D8E4DD] bg-white p-5 space-y-4">
                 {selectedListing.transportAvailable ? (
                   <div className="space-y-4">
-                    <div className="flex items-center gap-2.5 rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-4 text-sm font-bold text-[#1B4332]">
+                    <div className="flex items-center gap-2.5 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-sm font-bold text-[#065F46]">
                       <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
                       <span>{md.orderFlow.farmerTransportReady}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleConfirmStep2("farmer_provided")}
-                      className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                      className="min-h-12 w-full rounded-2xl bg-[#059669] px-6 text-sm font-extrabold text-white hover:bg-[#047857] cursor-pointer"
                     >
                       {md.orderFlow.skipToPayBtn}
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="text-sm font-extrabold text-[#1B261E]">
+                    <div className="text-sm font-extrabold text-[#0F1F18]">
                       {md.orderFlow.chooseOptionLabel}
                     </div>
 
@@ -394,14 +394,14 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                         onClick={() => setTransportOption("sevabot_transporter")}
                         className={`rounded-2xl border-2 p-4 text-left transition cursor-pointer ${
                           transportOption === "sevabot_transporter"
-                            ? "border-[#1B4332] bg-[#E5F3EB]"
-                            : "border-[#DFD7C4] bg-[#FAF7F0]"
+                            ? "border-[#059669] bg-[#ECFDF5]"
+                            : "border-[#D8E4DD] bg-white"
                         }`}
                       >
-                        <div className="text-sm font-extrabold text-[#1B261E]">
+                        <div className="text-sm font-extrabold text-[#0F1F18]">
                           {md.orderFlow.bookSevaBotTitle}
                         </div>
-                        <p className="mt-1 text-xs text-[#4C5E52]">
+                        <p className="mt-1 text-xs text-[#435A4E]">
                           {md.orderFlow.bookSevaBotDesc}
                         </p>
                       </button>
@@ -412,23 +412,23 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                         className={`rounded-2xl border-2 p-4 text-left transition cursor-pointer ${
                           transportOption === "farmer_requested"
                             ? "border-[#B45309] bg-[#FFFBEB]"
-                            : "border-[#DFD7C4] bg-[#FAF7F0]"
+                            : "border-[#D8E4DD] bg-white"
                         }`}
                       >
-                        <div className="text-sm font-extrabold text-[#1B261E]">
+                        <div className="text-sm font-extrabold text-[#0F1F18]">
                           {md.orderFlow.requestFarmerTitle}
                         </div>
-                        <p className="mt-1 text-xs text-[#4C5E52]">
+                        <p className="mt-1 text-xs text-[#435A4E]">
                           {md.orderFlow.requestFarmerDesc}
                         </p>
                       </button>
                     </div>
 
                     {transportOption === "sevabot_transporter" ? (
-                      <div className="space-y-3 rounded-2xl border border-[#DFD7C4] bg-[#FAF7F0] p-4">
+                      <div className="space-y-3 rounded-2xl border border-[#D8E4DD] bg-white p-4">
                         <div className="grid gap-3 sm:grid-cols-2">
                           <div>
-                            <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                            <label className="mb-1 block text-xs font-bold text-[#435A4E]">
                               {md.orderFlow.vehicleLabel}
                             </label>
                             <select
@@ -445,7 +445,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                             </select>
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                            <label className="mb-1 block text-xs font-bold text-[#435A4E]">
                               {md.orderFlow.distanceLabel}
                             </label>
                             <input
@@ -458,7 +458,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                           </div>
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                          <label className="mb-1 block text-xs font-bold text-[#435A4E]">
                             {md.orderFlow.deliveryLabel}
                           </label>
                           <input
@@ -468,7 +468,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                             className={inputCls}
                           />
                         </div>
-                        <div className="flex items-center justify-between rounded-xl bg-[#E5F3EB] px-4 py-2.5 text-sm font-extrabold text-[#1B4332]">
+                        <div className="flex items-center justify-between rounded-xl bg-[#ECFDF5] px-4 py-2.5 text-sm font-extrabold text-[#065F46]">
                           <span>
                             {md.orderFlow.transportFare} (Base + KM)
                           </span>
@@ -481,7 +481,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                           onClick={() =>
                             handleConfirmStep2("sevabot_transporter")
                           }
-                          className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                          className="min-h-12 w-full rounded-2xl bg-[#059669] px-6 text-sm font-extrabold text-white hover:bg-[#047857] cursor-pointer"
                         >
                           {md.orderFlow.proceedPayBtn}
                         </button>
@@ -502,7 +502,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
 
             {/* Step 3: Confirm Order + Escrow Online Payment */}
             {flowStep === 3 && liveActiveOrder && (
-              <div className="rounded-2xl border border-[#DFD7C4] bg-white p-5 space-y-4">
+              <div className="rounded-2xl border border-[#D8E4DD] bg-white p-5 space-y-4">
                 {liveActiveOrder.status === "pending_farmer_price" ? (
                   <div className="space-y-4">
                     <div className="rounded-2xl border border-[#FCD34D] bg-[#FFFBEB] p-5 text-[#78350F]">
@@ -520,7 +520,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                     <button
                       type="button"
                       disabled
-                      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#DFD7C4] px-6 text-sm font-extrabold text-[#4C5E52] cursor-not-allowed"
+                      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#DFD7C4] px-6 text-sm font-extrabold text-[#435A4E] cursor-not-allowed"
                     >
                       <Lock className="h-4 w-4" aria-hidden="true" />
                       <span>{md.orderFlow.confirmPayBtn}</span>
@@ -528,8 +528,8 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="rounded-2xl bg-[#FAF7F0] border border-[#DFD7C4] p-4 space-y-1.5 text-sm">
-                      <div className="flex justify-between font-bold text-[#1B261E]">
+                    <div className="rounded-2xl bg-white border border-[#D8E4DD] p-4 space-y-1.5 text-sm">
+                      <div className="flex justify-between font-bold text-[#0F1F18]">
                         <span>
                           {liveActiveOrder.cropName} ({liveActiveOrder.quantityKg}{" "}
                           kg × ₹{liveActiveOrder.agreedPricePerKg})
@@ -539,7 +539,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                         </span>
                       </div>
                       {(liveActiveOrder.transportFare ?? 0) > 0 && (
-                        <div className="flex justify-between text-xs font-semibold text-[#4C5E52]">
+                        <div className="flex justify-between text-xs font-semibold text-[#435A4E]">
                           <span>
                             {md.orderFlow.transportFare} (
                             {liveActiveOrder.vehicleType})
@@ -552,7 +552,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                           </span>
                         </div>
                       )}
-                      <div className="flex justify-between border-t border-[#DFD7C4] pt-2 text-lg font-extrabold text-[#1B4332]">
+                      <div className="flex justify-between border-t border-[#D8E4DD] pt-2 text-lg font-extrabold text-[#065F46]">
                         <span>{md.orderFlow.grandTotalLabel}</span>
                         <span>
                           ₹
@@ -564,7 +564,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-2 rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] px-4 py-3 text-xs font-bold text-[#1B4332]">
+                    <div className="flex items-start gap-2 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-xs font-bold text-[#065F46]">
                       <ShieldCheck
                         className="mt-0.5 h-4 w-4 shrink-0"
                         aria-hidden="true"
@@ -573,7 +573,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                     </div>
 
                     <div>
-                      <div className="mb-1.5 text-xs font-bold uppercase text-[#4C5E52]">
+                      <div className="mb-1.5 text-xs font-bold uppercase text-[#435A4E]">
                         {md.orderFlow.paymentMethodLabel}
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -585,8 +585,8 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                               onClick={() => setPayMethod(method)}
                               className={`min-h-10 rounded-xl border px-4 text-xs font-extrabold cursor-pointer ${
                                 payMethod === method
-                                  ? "border-[#1B4332] bg-[#1B4332] text-white"
-                                  : "border-[#DFD7C4] bg-[#FAF7F0] text-[#1B261E]"
+                                  ? "border-[#059669] bg-[#059669] text-white"
+                                  : "border-[#D8E4DD] bg-white text-[#0F1F18]"
                               }`}
                             >
                               {method}
@@ -606,10 +606,10 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                       type="button"
                       disabled={payingOrder}
                       onClick={() => void handlePayOrder()}
-                      className="flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-base font-extrabold text-[#FAF7F0] hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+                      className="flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-[#059669] px-6 text-base font-extrabold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
                     >
                       <CreditCard
-                        className="h-5 w-5 text-[#52B788]"
+                        className="h-5 w-5 text-[#ECFDF5]"
                         aria-hidden="true"
                       />
                       <span>{md.orderFlow.confirmPayBtn}</span>
@@ -625,10 +625,10 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
         {activeTab === "marketplace" && (
           <section className="space-y-5">
             {/* Filters */}
-            <div className="grid gap-3 rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-4 sm:grid-cols-3">
+            <div className="grid gap-3 rounded-3xl border border-[#D8E4DD] bg-white p-4 sm:grid-cols-3">
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#4C5E52]"
+                  className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#435A4E]"
                   aria-hidden="true"
                 />
                 <input
@@ -636,7 +636,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                   value={searchCrop}
                   onChange={(e) => setSearchCrop(e.target.value)}
                   placeholder={md.filters.searchPlaceholder}
-                  className="min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white pl-10 pr-3 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-[#C7D6CE] bg-white pl-10 pr-3 text-sm font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none"
                 />
               </div>
               <select
@@ -662,7 +662,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
             </div>
 
             {filteredListings.length === 0 ? (
-              <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-8 text-center text-sm font-semibold text-[#4C5E52]">
+              <div className="rounded-3xl border border-[#D8E4DD] bg-white p-8 text-center text-sm font-semibold text-[#435A4E]">
                 {md.marketplace.empty}
               </div>
             ) : (
@@ -676,11 +676,11 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                   return (
                     <article
                       key={crop.id}
-                      className="flex flex-col justify-between rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 shadow-xs"
+                      className="flex flex-col justify-between rounded-3xl border border-[#D8E4DD] bg-white p-5 shadow-xs"
                     >
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F3EB] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#065F46]">
                             <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
                             {md.marketplace.verifiedFarmer}
                           </span>
@@ -698,41 +698,41 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                           </span>
                         </div>
 
-                        <h3 className="mt-3 flex items-center gap-2 text-lg font-extrabold text-[#1B261E]">
+                        <h3 className="mt-3 flex items-center gap-2 text-lg font-extrabold text-[#0F1F18]">
                           <Sprout
-                            className="h-5 w-5 text-[#40916C]"
+                            className="h-5 w-5 text-[#059669]"
                             aria-hidden="true"
                           />
                           <span>{crop.cropName}</span>
                         </h3>
 
-                        <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#4C5E52]">
+                        <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#435A4E]">
                           <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>
                             {farmer?.fullName} · {crop.district}
                           </span>
                         </p>
 
-                        <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#2D6A4F]">
+                        <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#059669]">
                           <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>
                             {md.marketplace.validUntil}: {expLabel}
                           </span>
                         </p>
 
-                        <div className="mt-4 flex items-end justify-between rounded-2xl border border-[#DFD7C4] bg-white px-4 py-3">
+                        <div className="mt-4 flex items-end justify-between rounded-2xl border border-[#D8E4DD] bg-white px-4 py-3">
                           <div>
-                            <div className="text-[11px] font-bold text-[#4C5E52]">
+                            <div className="text-[11px] font-bold text-[#435A4E]">
                               {md.marketplace.availableQty}
                             </div>
-                            <div className="text-base font-extrabold text-[#1B261E]">
+                            <div className="text-base font-extrabold text-[#0F1F18]">
                               {crop.availableQuantityKg} kg
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="text-2xl font-extrabold text-[#1B4332]">
+                            <div className="text-2xl font-extrabold text-[#065F46]">
                               ₹{crop.expectedPricePerKg}
-                              <span className="text-xs font-semibold text-[#4C5E52]">
+                              <span className="text-xs font-semibold text-[#435A4E]">
                                 /kg
                               </span>
                             </div>
@@ -743,7 +743,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                       <button
                         type="button"
                         onClick={() => openOrderForListing(crop)}
-                        className="mt-4 min-h-12 w-full rounded-2xl bg-[#1B4332] px-5 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                        className="mt-4 min-h-12 w-full rounded-2xl bg-[#059669] px-5 text-sm font-extrabold text-white hover:bg-[#047857] cursor-pointer"
                       >
                         {md.marketplace.orderBtn}
                       </button>
@@ -759,8 +759,8 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
         {activeTab === "orders" && (
           <section className="space-y-4">
             {paidToast && (
-              <div className="flex items-center gap-2 rounded-2xl bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]">
-                <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" aria-hidden="true" />
+              <div className="flex items-center gap-2 rounded-2xl bg-[#ECFDF5] px-4 py-3 text-sm font-bold text-[#065F46]">
+                <CheckCircle2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
                 <span>{md.orderFlow.paidToast}</span>
               </div>
             )}
@@ -772,7 +772,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                   <span>{md.orders.autoSmsTitle}</span>
                 </div>
                 {mySmsAlerts.map((sms) => (
-                  <p key={sms.id} className="text-xs font-semibold text-[#1B261E]">
+                  <p key={sms.id} className="text-xs font-semibold text-[#0F1F18]">
                     {sms.message}
                   </p>
                 ))}
@@ -780,7 +780,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
             )}
 
             {myOrders.length === 0 ? (
-              <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-8 text-center text-sm font-semibold text-[#4C5E52]">
+              <div className="rounded-3xl border border-[#D8E4DD] bg-white p-8 text-center text-sm font-semibold text-[#435A4E]">
                 {md.orders.empty}
               </div>
             ) : (
@@ -815,7 +815,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                     className={`rounded-3xl border p-5 sm:p-6 shadow-xs space-y-4 ${
                       isCancelled
                         ? "border-[#FCA5A5] bg-[#FEF2F2]"
-                        : "border-[#DFD7C4] bg-[#FAF7F0]"
+                        : "border-[#D8E4DD] bg-white"
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -829,7 +829,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                                 ? "bg-[#FEF3C7] text-[#92400E]"
                                 : isReady
                                 ? "bg-[#DCFCE7] text-[#166534]"
-                                : "bg-[#E5F3EB] text-[#1B4332]"
+                                : "bg-[#ECFDF5] text-[#065F46]"
                             }`}
                           >
                             {isLocked && (
@@ -858,16 +858,16 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                           )}
                         </div>
 
-                        <h3 className="mt-2 text-lg font-extrabold text-[#1B261E]">
+                        <h3 className="mt-2 text-lg font-extrabold text-[#0F1F18]">
                           {ord.cropName} · {ord.quantityKg} kg
                         </h3>
-                        <p className="text-xs font-semibold text-[#4C5E52]">
+                        <p className="text-xs font-semibold text-[#435A4E]">
                           {farmer?.fullName} · ₹{ord.agreedPricePerKg}/kg
                         </p>
                       </div>
 
                       <div className="text-right">
-                        <div className="text-xl font-extrabold text-[#1B4332]">
+                        <div className="text-xl font-extrabold text-[#065F46]">
                           ₹
                           {(
                             ord.totalAmount + (ord.transportFare ?? 0)
@@ -884,7 +884,7 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                             className={`mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold cursor-pointer ${
                               isLocked
                                 ? "bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]"
-                                : "bg-[#1B4332] text-[#FAF7F0] hover:bg-[#245741]"
+                                : "bg-[#059669] text-white hover:bg-[#047857]"
                             }`}
                           >
                             {isLocked ? (
@@ -930,8 +930,8 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                               key={stage.idx}
                               className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2 ${
                                 stageIdx >= stage.idx
-                                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                                  : "border-[#DFD7C4] bg-white text-[#4C5E52]"
+                                  ? "border-[#059669] bg-[#059669] text-white"
+                                  : "border-[#D8E4DD] bg-white text-[#435A4E]"
                               }`}
                             >
                               <Package
@@ -944,8 +944,8 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                         </div>
 
                         {ord.transporterQualityChecked && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#B7DFC7] bg-white px-4 py-2.5 text-xs">
-                            <span className="font-bold text-[#1B4332]">
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#A7F3D0] bg-white px-4 py-2.5 text-xs">
+                            <span className="font-bold text-[#065F46]">
                               {md.orders.qualityProofPassed}:{" "}
                               {ord.deliveryPhotoRef ?? "Verified"}
                             </span>
@@ -958,10 +958,10 @@ export function MarketerDashboard({ marketer }: { marketer: MarketerAccount }) {
                             onClick={() =>
                               verifyMarketerDeliveryAndReleaseEscrow(ord.id)
                             }
-                            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-5 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#059669] px-5 text-sm font-extrabold text-white hover:bg-[#047857] cursor-pointer"
                           >
                             <ShieldCheck
-                              className="h-4 w-4 text-[#52B788]"
+                              className="h-4 w-4 text-[#ECFDF5]"
                               aria-hidden="true"
                             />
                             <span>{md.orders.verifyReleaseEscrowBtn}</span>

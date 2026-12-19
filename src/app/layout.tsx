@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1B4332",
+  themeColor: "#06140F",
   width: "device-width",
   initialScale: 1,
 };
@@ -19,7 +19,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col overflow-x-hidden bg-[#F4F8F5] text-[#0F1F18]">
         <I18nProvider>
           <StoreProvider>{children}</StoreProvider>
         </I18nProvider>

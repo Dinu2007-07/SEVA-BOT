@@ -61,7 +61,7 @@ export default function TransportersAuthPage() {
 
   const tr = t.auth.transporters;
   const inputCls =
-    "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    "min-h-11 w-full rounded-xl border border-[#C7D6CE] bg-white px-3.5 text-sm font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   if (activeTransporter) {
     if (!activeTransporter.verifiedBadge) {
@@ -194,7 +194,7 @@ export default function TransportersAuthPage() {
 
   return (
     <AuthShell roleId="transporters">
-      <div className="inline-flex rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] p-1">
+      <div className="inline-flex rounded-2xl border border-[#D8E4DD] bg-[#F4F8F5] p-1">
         <button
           type="button"
           onClick={() => {
@@ -203,8 +203,8 @@ export default function TransportersAuthPage() {
           }}
           className={`min-h-10 rounded-xl px-4 text-sm font-bold transition cursor-pointer ${
             tab === "signup"
-              ? "bg-[#1B4332] text-[#FAF7F0]"
-              : "text-[#1B261E] hover:bg-[#EBE3D2]"
+              ? "bg-[#059669] text-white"
+              : "text-[#0F1F18] hover:bg-[#E7F0EA]"
           }`}
         >
           {t.auth.signUpTab}
@@ -217,8 +217,8 @@ export default function TransportersAuthPage() {
           }}
           className={`min-h-10 rounded-xl px-4 text-sm font-bold transition cursor-pointer ${
             tab === "login"
-              ? "bg-[#1B4332] text-[#FAF7F0]"
-              : "text-[#1B261E] hover:bg-[#EBE3D2]"
+              ? "bg-[#059669] text-white"
+              : "text-[#0F1F18] hover:bg-[#E7F0EA]"
           }`}
         >
           {t.auth.loginTab}
@@ -243,7 +243,7 @@ export default function TransportersAuthPage() {
           />
 
           <div>
-            <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+            <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
               {tr.fullNameLabel}
             </label>
             <input
@@ -282,7 +282,7 @@ export default function TransportersAuthPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {tr.dlLabel}
               </label>
               <input
@@ -294,7 +294,7 @@ export default function TransportersAuthPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {tr.rcLabel}
               </label>
               <input
@@ -306,8 +306,8 @@ export default function TransportersAuthPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-                <Truck className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+                <Truck className="h-4 w-4 text-[#059669]" aria-hidden="true" />
                 <span>{tr.vehicleTypeLabel}</span>
               </label>
               <select
@@ -323,7 +323,7 @@ export default function TransportersAuthPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {tr.capacityLabel}
               </label>
               <input
@@ -335,7 +335,7 @@ export default function TransportersAuthPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {tr.insuranceLabel}
               </label>
               <input
@@ -346,7 +346,7 @@ export default function TransportersAuthPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {tr.bankUpiLabel}
               </label>
               <input
@@ -367,7 +367,7 @@ export default function TransportersAuthPage() {
           <button
             type="submit"
             disabled={busy}
-            className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+            className="min-h-12 w-full rounded-2xl bg-[#059669] px-6 text-sm font-bold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
           >
             {tr.submitBtn}
           </button>
@@ -408,14 +408,14 @@ export default function TransportersAuthPage() {
           <button
             type="submit"
             disabled={busy}
-            className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+            className="min-h-12 w-full rounded-2xl bg-[#059669] px-6 text-sm font-bold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
           >
             {tr.loginBtn}
           </button>
 
           {!isSupabaseConfigured && (
-            <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+            <div className="rounded-2xl border border-dashed border-[#A7F3D0] bg-[#F4F8F5] p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#435A4E]">
                 {t.common.demoHelperTitle}
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -427,7 +427,7 @@ export default function TransportersAuthPage() {
                       setLoginPassword("SevaDemo@123");
                       setError(null);
                     }}
-                    className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] cursor-pointer"
+                    className="rounded-xl bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46] cursor-pointer"
                   >
                     Verified: transporter@sevabot.in (Karthik)
                   </button>
@@ -440,7 +440,7 @@ export default function TransportersAuthPage() {
                         setLoginOtpVerified(true);
                         setError(null);
                       }}
-                      className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] cursor-pointer"
+                      className="rounded-xl bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46] cursor-pointer"
                     >
                       Verified: 9876500001 (Karthik)
                     </button>

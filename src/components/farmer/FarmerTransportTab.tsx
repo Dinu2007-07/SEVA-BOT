@@ -80,28 +80,28 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
   };
 
   const bigInputCls =
-    "min-h-12 w-full rounded-2xl border border-[#CFC5B0] bg-white px-4 text-base font-bold text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    "min-h-12 w-full rounded-2xl border border-[#C7D6CE] bg-white px-4 text-base font-bold text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   return (
     <div className="space-y-5">
       {/* Booking Form */}
-      <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
+      <section className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm">
         <div className="flex items-center gap-2">
-          <Truck className="h-5 w-5 text-[#1B4332]" aria-hidden="true" />
-          <h2 className="text-lg font-extrabold text-[#1B261E]">{ft.title}</h2>
+          <Truck className="h-5 w-5 text-[#065F46]" aria-hidden="true" />
+          <h2 className="text-lg font-extrabold text-[#0F1F18]">{ft.title}</h2>
         </div>
 
         {bookedToast && (
-          <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]">
-            <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" aria-hidden="true" />
+          <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#ECFDF5] px-4 py-3 text-sm font-bold text-[#065F46]">
+            <CheckCircle2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
             <span>{ft.bookedToast}</span>
           </div>
         )}
 
         <form onSubmit={handleBook} className="mt-4 space-y-4">
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-              <MapPin className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+              <MapPin className="h-4 w-4 text-[#059669]" aria-hidden="true" />
               <span>{ft.pickupLabel}</span>
             </label>
             <input
@@ -114,7 +114,7 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
                 <Navigation className="h-4 w-4 text-[#B45309]" aria-hidden="true" />
                 <span>{ft.dropLabel}</span>
               </label>
@@ -132,7 +132,7 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {ft.distanceLabel}
               </label>
               <input
@@ -147,7 +147,7 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
 
           {/* Vehicle Type Big Cards */}
           <div>
-            <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+            <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
               {ft.vehicleLabel}
             </label>
             <div className="grid grid-cols-2 gap-2.5">
@@ -160,8 +160,8 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
                     onClick={() => setVehicleType(rate.vehicleType)}
                     className={`rounded-2xl border-2 p-3 text-left transition cursor-pointer ${
                       active
-                        ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                        : "border-[#DFD7C4] bg-white text-[#1B261E]"
+                        ? "border-[#059669] bg-[#059669] text-white"
+                        : "border-[#D8E4DD] bg-white text-[#0F1F18]"
                     }`}
                   >
                     <div className="text-sm font-extrabold">
@@ -169,7 +169,7 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
                     </div>
                     <div
                       className={`text-xs ${
-                        active ? "text-[#A7E3C1]" : "text-[#4C5E52]"
+                        active ? "text-[#A7E3C1]" : "text-[#435A4E]"
                       }`}
                     >
                       ₹{rate.baseFare} + ₹{rate.ratePerKm}/km
@@ -182,7 +182,7 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {ft.cropLabel}
               </label>
               <input
@@ -193,7 +193,7 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {ft.weightLabel}
               </label>
               <input
@@ -207,24 +207,24 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
           </div>
 
           {/* Fare Estimate Box */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-5 py-4">
             <div>
-              <div className="text-xs font-bold uppercase text-[#1B4332]">
+              <div className="text-xs font-bold uppercase text-[#065F46]">
                 {ft.estimateLabel}
               </div>
-              <div className="text-xs text-[#4C5E52]">
+              <div className="text-xs text-[#435A4E]">
                 {vehicleType} · Base Pickup ₹{basePickupCharge} + {numericKm} km
                 × ₹{selectedRate?.ratePerKm ?? 24}/km
               </div>
             </div>
-            <div className="text-3xl font-extrabold text-[#1B4332]">
+            <div className="text-3xl font-extrabold text-[#065F46]">
               ₹{estimatedFare.toLocaleString("en-IN")}
             </div>
           </div>
 
           {/* Online Payment Only selector */}
           <div>
-            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#435A4E]">
               {ft.paymentLabel}
             </label>
             <div className="flex flex-wrap gap-2">
@@ -235,8 +235,8 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
                   onClick={() => setPayMethod(method)}
                   className={`min-h-10 rounded-xl border px-4 text-xs font-extrabold cursor-pointer ${
                     payMethod === method
-                      ? "border-[#1B4332] bg-[#1B4332] text-white"
-                      : "border-[#DFD7C4] bg-white text-[#1B261E]"
+                      ? "border-[#059669] bg-[#059669] text-white"
+                      : "border-[#D8E4DD] bg-white text-[#0F1F18]"
                   }`}
                 >
                   {method}
@@ -247,48 +247,48 @@ export function FarmerTransportTab({ farmer }: { farmer: FarmerAccount }) {
 
           <button
             type="submit"
-            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-base font-extrabold text-[#FAF7F0] shadow-sm hover:bg-[#245741] cursor-pointer"
+            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#059669] px-6 text-base font-extrabold text-white shadow-sm hover:bg-[#047857] cursor-pointer"
           >
-            <CreditCard className="h-5 w-5 text-[#52B788]" aria-hidden="true" />
+            <CreditCard className="h-5 w-5 text-[#ECFDF5]" aria-hidden="true" />
             <span>{ft.bookBtn}</span>
           </button>
         </form>
       </section>
 
       {/* Live Farm Trips & Pickup OTP */}
-      <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
-        <h2 className="text-lg font-extrabold text-[#1B261E]">
+      <section className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm">
+        <h2 className="text-lg font-extrabold text-[#0F1F18]">
           {ft.activeTripsTitle}
         </h2>
 
         {myTrips.length === 0 ? (
-          <p className="mt-3 text-sm text-[#4C5E52]">{ft.noTrips}</p>
+          <p className="mt-3 text-sm text-[#435A4E]">{ft.noTrips}</p>
         ) : (
           <div className="mt-4 space-y-3">
             {myTrips.map((trip) => (
               <div
                 key={trip.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#DFD7C4] bg-white p-4"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D8E4DD] bg-white p-4"
               >
                 <div>
-                  <span className="inline-flex rounded-full bg-[#E5F3EB] px-2.5 py-0.5 text-xs font-bold uppercase text-[#1B4332]">
+                  <span className="inline-flex rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold uppercase text-[#065F46]">
                     {trip.status}
                   </span>
-                  <div className="mt-1.5 text-sm font-extrabold text-[#1B261E]">
+                  <div className="mt-1.5 text-sm font-extrabold text-[#0F1F18]">
                     {trip.pickupLocation} → {trip.dropLocation}
                   </div>
-                  <div className="mt-0.5 text-xs text-[#4C5E52]">
+                  <div className="mt-0.5 text-xs text-[#435A4E]">
                     {trip.cropName} ({trip.weightKg} kg) · {trip.kmDistance} km
                     · ₹{trip.fare}
                   </div>
                 </div>
 
-                <div className="rounded-2xl border-2 border-[#1B4332] bg-[#E5F3EB] px-4 py-2 text-center">
-                  <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-[#1B4332]">
+                <div className="rounded-2xl border-2 border-[#059669] bg-[#ECFDF5] px-4 py-2 text-center">
+                  <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-[#065F46]">
                     <KeyRound className="h-3 w-3" aria-hidden="true" />
                     <span>{ft.pickupOtpLabel}</span>
                   </div>
-                  <div className="text-2xl font-extrabold tracking-widest text-[#1B4332]">
+                  <div className="text-2xl font-extrabold tracking-widest text-[#065F46]">
                     {trip.pickupOtp}
                   </div>
                 </div>

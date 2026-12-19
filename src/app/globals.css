@@ -1,20 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #f4efe4;
-  --bg-card: #faf7f0;
-  --bg-card-hover: #fffdf8;
-  --bg-subtle: #ebe3d2;
-  --forest-950: #0f291e;
-  --forest-900: #1b4332;
-  --forest-800: #245741;
-  --leaf-600: #2d6a4f;
-  --leaf-500: #40916c;
-  --leaf-400: #52b788;
-  --leaf-100: #e5f3eb;
-  --ink-primary: #1b261e;
-  --ink-secondary: #4c5e52;
-  --border-warm: #dfd7c4;
+  --bg-canvas: #f4f8f5;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f9fcfa;
+  --bg-subtle: #e7f0ea;
+  --obsidian-950: #06140f;
+  --obsidian-900: #0b261c;
+  --obsidian-800: #12382a;
+  --emerald-600: #059669;
+  --emerald-500: #10b981;
+  --emerald-400: #34d399;
+  --emerald-100: #d1fae5;
+  --champagne-gold: #d4af37;
+  --champagne-bg: #fef9e7;
+  --ink-primary: #0f1f18;
+  --ink-secondary: #435a4e;
+  --border-crisp: #d8e4dd;
   --harvest-amber: #b45309;
   --harvest-bg: #fef3c7;
   --terracotta: #b91c1c;
@@ -23,25 +25,74 @@
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-card: var(--bg-card);
-  --color-forest: var(--forest-900);
-  --color-forest-deep: var(--forest-950);
-  --color-leaf: var(--leaf-500);
-  --color-leaf-soft: var(--leaf-100);
+  --color-obsidian: var(--obsidian-950);
+  --color-obsidian-surface: var(--obsidian-900);
+  --color-emerald-brand: var(--emerald-500);
+  --color-emerald-action: var(--emerald-600);
+  --color-emerald-soft: var(--emerald-100);
+  --color-gold: var(--champagne-gold);
   --color-ink: var(--ink-primary);
   --color-ink-muted: var(--ink-secondary);
-  --color-warm-border: var(--border-warm);
+  --color-crisp-border: var(--border-crisp);
   --font-sans: "Nirmala UI", "Noto Sans Tamil", "Noto Sans Devanagari", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: rgba(16, 185, 129, 0.18);
   background-image:
-    radial-gradient(circle at 12% 8%, rgba(82, 183, 136, 0.14), transparent 36%),
-    radial-gradient(circle at 88% 4%, rgba(27, 67, 50, 0.08), transparent 32%);
+    radial-gradient(circle at 10% 6%, rgba(16, 185, 129, 0.09), transparent 36%),
+    radial-gradient(circle at 90% 4%, rgba(212, 175, 55, 0.06), transparent 32%);
+}
+
+/* Strictly Emerald focus ring (no browser-default blue outlines) */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--emerald-500);
+  outline-offset: 2px;
+}
+
+@keyframes sevaFadeInUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.seva-fade-in {
+  animation: sevaFadeInUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.seva-interactive {
+  transition-property: transform, background-color, border-color, box-shadow, color, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.seva-interactive:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .seva-fade-in {
+    animation: none;
+  }
+  .seva-interactive {
+    transition: none;
+  }
 }

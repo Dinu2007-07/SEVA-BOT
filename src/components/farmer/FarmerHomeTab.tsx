@@ -162,33 +162,33 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
   };
 
   const bigInputCls =
-    "min-h-12 w-full rounded-2xl border border-[#CFC5B0] bg-white px-4 text-base font-bold text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    "min-h-12 w-full rounded-2xl border border-[#C7D6CE] bg-white px-4 text-base font-bold text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   return (
     <div className="space-y-5">
       {/* 1. Profile + Land Card */}
-      <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
+      <section className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-[#52B788] bg-[#1B4332] text-[#FAF7F0] shadow-xs">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-[#52B788] bg-[#059669] text-white shadow-xs">
               <User className="h-8 w-8" aria-hidden="true" />
             </div>
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1B4332] px-3 py-1 text-xs font-bold text-[#FAF7F0]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-3 py-1 text-xs font-bold text-white">
                 <BadgeCheck
-                  className="h-4 w-4 text-[#52B788]"
+                  className="h-4 w-4 text-[#ECFDF5]"
                   aria-hidden="true"
                 />
                 <span>{t.auth.farmer.verifiedFarmerBadge}</span>
               </span>
-              <h2 className="mt-1.5 text-xl font-extrabold text-[#1B261E]">
+              <h2 className="mt-1.5 text-xl font-extrabold text-[#0F1F18]">
                 {farmer.fullName}
               </h2>
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-[#4C5E52]">
-                <Phone className="h-3.5 w-3.5 text-[#40916C]" aria-hidden="true" />
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-[#435A4E]">
+                <Phone className="h-3.5 w-3.5 text-[#059669]" aria-hidden="true" />
                 <span>+91 {farmer.phone}</span>
                 <span>·</span>
-                <MapPin className="h-3.5 w-3.5 text-[#40916C]" aria-hidden="true" />
+                <MapPin className="h-3.5 w-3.5 text-[#059669]" aria-hidden="true" />
                 <span>{land?.district || farmer.city}</span>
               </p>
             </div>
@@ -204,7 +204,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
               setCropsText(land?.primaryCrops.join(", ") ?? "Paddy, Banana");
               setEditingLand((prev) => !prev);
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] px-4 py-2 text-sm font-bold text-[#1B4332] hover:bg-[#D4ECDD] cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2 text-sm font-bold text-[#065F46] hover:bg-[#D4ECDD] cursor-pointer"
           >
             <Pencil className="h-4 w-4" aria-hidden="true" />
             <span>{fh.editLand}</span>
@@ -213,27 +213,27 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
 
         {/* Land Metrics */}
         <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-          <div className="rounded-2xl border border-[#DFD7C4] bg-white p-3.5">
-            <div className="text-2xl font-extrabold text-[#1B4332]">
+          <div className="rounded-2xl border border-[#D8E4DD] bg-white p-3.5">
+            <div className="text-2xl font-extrabold text-[#065F46]">
               {land?.totalAcres ?? 0}
             </div>
-            <div className="mt-0.5 text-xs font-bold text-[#4C5E52]">
+            <div className="mt-0.5 text-xs font-bold text-[#435A4E]">
               {t.auth.farmer.acresUnit}
             </div>
           </div>
-          <div className="rounded-2xl border border-[#DFD7C4] bg-white p-3.5">
-            <div className="text-2xl font-extrabold text-[#1B4332]">
+          <div className="rounded-2xl border border-[#D8E4DD] bg-white p-3.5">
+            <div className="text-2xl font-extrabold text-[#065F46]">
               {land?.cents ?? 0}
             </div>
-            <div className="mt-0.5 text-xs font-bold text-[#4C5E52]">
+            <div className="mt-0.5 text-xs font-bold text-[#435A4E]">
               {t.auth.farmer.centsUnit}
             </div>
           </div>
-          <div className="rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-3.5">
-            <div className="text-2xl font-extrabold text-[#1B4332]">
+          <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-3.5">
+            <div className="text-2xl font-extrabold text-[#065F46]">
               {land?.landInUse ?? 0}
             </div>
-            <div className="mt-0.5 text-xs font-bold text-[#1B4332]">
+            <div className="mt-0.5 text-xs font-bold text-[#065F46]">
               {t.auth.farmer.inUseLabel}
             </div>
           </div>
@@ -244,9 +244,9 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
             {land.primaryCrops.map((crop) => (
               <span
                 key={crop}
-                className="inline-flex items-center gap-1 rounded-full bg-[#EBE3D2] px-3 py-1 text-xs font-bold text-[#1B261E]"
+                className="inline-flex items-center gap-1 rounded-full bg-[#E7F0EA] px-3 py-1 text-xs font-bold text-[#0F1F18]"
               >
-                <Sprout className="h-3.5 w-3.5 text-[#40916C]" aria-hidden="true" />
+                <Sprout className="h-3.5 w-3.5 text-[#059669]" aria-hidden="true" />
                 {crop}
               </span>
             ))}
@@ -257,11 +257,11 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
         {editingLand && (
           <form
             onSubmit={handleSaveLand}
-            className="mt-5 rounded-2xl border border-[#B7DFC7] bg-white p-4 space-y-3"
+            className="mt-5 rounded-2xl border border-[#A7F3D0] bg-white p-4 space-y-3"
           >
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                <label className="mb-1 block text-xs font-bold text-[#435A4E]">
                   {fh.totalAcresLabel}
                 </label>
                 <input
@@ -274,7 +274,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                <label className="mb-1 block text-xs font-bold text-[#435A4E]">
                   {fh.centsLabel}
                 </label>
                 <input
@@ -287,7 +287,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                 />
               </div>
               <div className="col-span-2 sm:col-span-1">
-                <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                <label className="mb-1 block text-xs font-bold text-[#435A4E]">
                   {fh.landInUseLabel}
                 </label>
                 <input
@@ -303,7 +303,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                <label className="mb-1 block text-xs font-bold text-[#435A4E]">
                   {fh.districtLabel}
                 </label>
                 <input
@@ -314,7 +314,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#4C5E52]">
+                <label className="mb-1 block text-xs font-bold text-[#435A4E]">
                   {fh.cropsLabel}
                 </label>
                 <input
@@ -329,14 +329,14 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
             <div className="flex gap-2.5 pt-1">
               <button
                 type="submit"
-                className="min-h-11 flex-1 rounded-2xl bg-[#1B4332] px-5 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                className="min-h-11 flex-1 rounded-2xl bg-[#059669] px-5 text-sm font-extrabold text-white hover:bg-[#047857] cursor-pointer"
               >
                 {fh.saveLand}
               </button>
               <button
                 type="button"
                 onClick={() => setEditingLand(false)}
-                className="min-h-11 rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] px-5 text-sm font-bold text-[#1B261E] cursor-pointer"
+                className="min-h-11 rounded-2xl border border-[#D8E4DD] bg-[#F4F8F5] px-5 text-sm font-bold text-[#0F1F18] cursor-pointer"
               >
                 {fh.cancel}
               </button>
@@ -346,13 +346,13 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
       </section>
 
       {/* 2. Daily Market Price Card */}
-      <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
+      <section className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-extrabold text-[#1B261E]">
+            <h2 className="text-lg font-extrabold text-[#0F1F18]">
               {fh.marketTitle}
             </h2>
-            <p className="text-xs font-semibold text-[#40916C]">
+            <p className="text-xs font-semibold text-[#059669]">
               {fh.marketMatched}
             </p>
           </div>
@@ -362,20 +362,20 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
           {displayPrices.map((mp) => (
             <div
               key={mp.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-[#DFD7C4] bg-white p-4"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-[#D8E4DD] bg-white p-4"
             >
               <div>
-                <div className="text-base font-extrabold text-[#1B261E]">
+                <div className="text-base font-extrabold text-[#0F1F18]">
                   {mp.cropName}
                 </div>
-                <div className="text-xs font-medium text-[#4C5E52]">
+                <div className="text-xs font-medium text-[#435A4E]">
                   {mp.mandiName}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-xl font-extrabold text-[#1B4332]">
+                <div className="text-xl font-extrabold text-[#065F46]">
                   ₹{mp.pricePerKg}
-                  <span className="text-xs font-semibold text-[#4C5E52]">
+                  <span className="text-xs font-semibold text-[#435A4E]">
                     {" "}
                     {fh.perKg}
                   </span>
@@ -383,10 +383,10 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                 <span
                   className={`inline-flex items-center gap-0.5 text-xs font-bold ${
                     mp.trend === "up"
-                      ? "text-[#2D6A4F]"
+                      ? "text-[#059669]"
                       : mp.trend === "down"
                       ? "text-[#B91C1C]"
-                      : "text-[#4C5E52]"
+                      : "text-[#435A4E]"
                   }`}
                 >
                   {mp.trend === "up" && (
@@ -404,24 +404,24 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
       </section>
 
       {/* 3. Sell Crop Quick Card with Auto-Expiry Presets */}
-      <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
+      <section className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm">
         <div className="flex items-center gap-2">
-          <Sprout className="h-5 w-5 text-[#40916C]" aria-hidden="true" />
-          <h2 className="text-lg font-extrabold text-[#1B261E]">
+          <Sprout className="h-5 w-5 text-[#059669]" aria-hidden="true" />
+          <h2 className="text-lg font-extrabold text-[#0F1F18]">
             {fh.sellTitle}
           </h2>
         </div>
 
         {cropToast && (
-          <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]">
-            <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" aria-hidden="true" />
+          <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#ECFDF5] px-4 py-3 text-sm font-bold text-[#065F46]">
+            <CheckCircle2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
             <span>{fh.cropPostedToast}</span>
           </div>
         )}
 
         <form onSubmit={handlePostCrop} className="mt-4 space-y-4">
           <div>
-            <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+            <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
               {fh.cropNameLabel}
             </label>
             <input
@@ -435,7 +435,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {fh.qtyLabel}
               </label>
               <input
@@ -448,7 +448,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {fh.priceLabel}
               </label>
               <input
@@ -464,8 +464,8 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
 
           {/* Listing Expiry Date + Quick Presets */}
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-              <CalendarClock className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+              <CalendarClock className="h-4 w-4 text-[#059669]" aria-hidden="true" />
               <span>{fh.expiryLabel}</span>
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -480,8 +480,8 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                   onClick={() => handleSelectExpiryPreset(preset.hrs)}
                   className={`min-h-11 rounded-2xl border-2 text-xs sm:text-sm font-extrabold transition cursor-pointer ${
                     expiryHours === preset.hrs
-                      ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                      : "border-[#DFD7C4] bg-white text-[#1B261E]"
+                      ? "border-[#059669] bg-[#059669] text-white"
+                      : "border-[#D8E4DD] bg-white text-[#0F1F18]"
                   }`}
                 >
                   {preset.label}
@@ -501,7 +501,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+            <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
               {fh.transportAvailableLabel}
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -510,8 +510,8 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                 onClick={() => setTransportAvailable(true)}
                 className={`min-h-12 rounded-2xl border-2 text-base font-extrabold transition cursor-pointer ${
                   transportAvailable
-                    ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                    : "border-[#DFD7C4] bg-white text-[#1B261E]"
+                    ? "border-[#059669] bg-[#059669] text-white"
+                    : "border-[#D8E4DD] bg-white text-[#0F1F18]"
                 }`}
               >
                 {fh.yes}
@@ -521,8 +521,8 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                 onClick={() => setTransportAvailable(false)}
                 className={`min-h-12 rounded-2xl border-2 text-base font-extrabold transition cursor-pointer ${
                   !transportAvailable
-                    ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                    : "border-[#DFD7C4] bg-white text-[#1B261E]"
+                    ? "border-[#059669] bg-[#059669] text-white"
+                    : "border-[#D8E4DD] bg-white text-[#0F1F18]"
                 }`}
               >
                 {fh.no}
@@ -532,15 +532,15 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
 
           <button
             type="submit"
-            className="min-h-14 w-full rounded-2xl bg-[#1B4332] px-6 text-base font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] cursor-pointer"
+            className="min-h-14 w-full rounded-2xl bg-[#059669] px-6 text-base font-extrabold text-white shadow-sm transition hover:bg-[#047857] cursor-pointer"
           >
             {fh.postCropBtn}
           </button>
         </form>
 
         {myListings.length > 0 && (
-          <div className="mt-5 border-t border-[#DFD7C4] pt-4 space-y-2.5">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+          <div className="mt-5 border-t border-[#D8E4DD] pt-4 space-y-2.5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#435A4E]">
               {fh.myListingsTitle}
             </div>
             {myListings.map((item) => {
@@ -552,12 +552,12 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                   className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-sm ${
                     expired
                       ? "border-[#FCA5A5] bg-[#FEF2F2]"
-                      : "border-[#DFD7C4] bg-white"
+                      : "border-[#D8E4DD] bg-white"
                   }`}
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-extrabold text-[#1B261E]">
+                      <span className="font-extrabold text-[#0F1F18]">
                         {item.cropName} · {item.availableQuantityKg} kg
                       </span>
                       {expired ? (
@@ -565,7 +565,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                           {fh.expiredBadge}
                         </span>
                       ) : (
-                        <span className="rounded-full bg-[#E5F3EB] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]">
+                        <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#065F46]">
                           {fh.validTill}: {expDateStr}
                         </span>
                       )}
@@ -576,7 +576,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 text-xs font-bold text-[#1B4332]">
+                    <div className="mt-0.5 text-xs font-bold text-[#065F46]">
                       ₹{item.expectedPricePerKg} {fh.perKg} ·{" "}
                       {item.transportAvailable ? fh.yes : fh.no}
                     </div>
@@ -587,7 +587,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                       <button
                         type="button"
                         onClick={() => renewCropListing(item.id, 72)}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#1B4332] px-3 text-xs font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#059669] px-3 text-xs font-extrabold text-white hover:bg-[#047857] cursor-pointer"
                       >
                         <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{fh.renewBtn}</span>
@@ -613,17 +613,17 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
       </section>
 
       {/* 4. Marketer Transport Requests & Active Booked Orders (with 10% Penalty Cancellation) */}
-      <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
           <Truck className="h-5 w-5 text-[#B45309]" aria-hidden="true" />
-          <h2 className="text-lg font-extrabold text-[#1B261E]">
+          <h2 className="text-lg font-extrabold text-[#0F1F18]">
             {fh.requestsTitle}
           </h2>
         </div>
 
         {unlockToast && (
-          <div className="flex items-center gap-2 rounded-2xl bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]">
-            <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" aria-hidden="true" />
+          <div className="flex items-center gap-2 rounded-2xl bg-[#ECFDF5] px-4 py-3 text-sm font-bold text-[#065F46]">
+            <CheckCircle2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
             <span>{fh.unlockedToast}</span>
           </div>
         )}
@@ -636,7 +636,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
         )}
 
         {incomingRequests.length === 0 ? (
-          <p className="text-sm text-[#4C5E52]">{fh.noRequests}</p>
+          <p className="text-sm text-[#435A4E]">{fh.noRequests}</p>
         ) : (
           <div className="space-y-3">
             {incomingRequests.map((ord) => {
@@ -652,7 +652,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="text-base font-extrabold text-[#1B261E]">
+                      <div className="text-base font-extrabold text-[#0F1F18]">
                         {ord.cropName} · {ord.quantityKg} kg
                       </div>
                       <div className="text-xs font-semibold text-[#78350F]">
@@ -686,7 +686,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                         onClick={() =>
                           handleAcceptRequest(ord.id, ord.agreedPricePerKg)
                         }
-                        className="min-h-12 shrink-0 rounded-2xl bg-[#1B4332] px-5 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                        className="min-h-12 shrink-0 rounded-2xl bg-[#059669] px-5 text-sm font-extrabold text-white hover:bg-[#047857] cursor-pointer"
                       >
                         {fh.acceptUpdateBtn}
                       </button>
@@ -700,8 +700,8 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
 
         {/* Active Booked Orders with Offline Lock + 10% Penalty Cancel */}
         {activeBookedOrders.length > 0 && (
-          <div className="border-t border-[#DFD7C4] pt-4 space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+          <div className="border-t border-[#D8E4DD] pt-4 space-y-3">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#435A4E]">
               {fh.bookedOrdersTitle}
             </div>
             {activeBookedOrders.map((ord) => {
@@ -715,12 +715,12 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
               return (
                 <div
                   key={ord.id}
-                  className="rounded-2xl border border-[#DFD7C4] bg-white p-4 space-y-3"
+                  className="rounded-2xl border border-[#D8E4DD] bg-white p-4 space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-extrabold text-[#1B261E]">
+                        <span className="text-sm font-extrabold text-[#0F1F18]">
                           {ord.cropName} · {ord.quantityKg} kg (₹
                           {ord.totalAmount.toLocaleString("en-IN")})
                         </span>
@@ -729,7 +729,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                           {fh.offlineLockedBadge}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-xs text-[#4C5E52]">
+                      <div className="mt-0.5 text-xs text-[#435A4E]">
                         {fh.buyerLabel}: {buyer?.businessName ?? ord.marketerId} ·{" "}
                         {ord.status}
                       </div>
@@ -764,7 +764,7 @@ export function FarmerHomeTab({ farmer }: { farmer: FarmerAccount }) {
                         <button
                           type="button"
                           onClick={() => setConfirmCancelOrderId(null)}
-                          className="min-h-9 rounded-xl border border-[#DFD7C4] bg-white px-3.5 text-xs font-bold text-[#1B261E] cursor-pointer"
+                          className="min-h-9 rounded-xl border border-[#D8E4DD] bg-white px-3.5 text-xs font-bold text-[#0F1F18] cursor-pointer"
                         >
                           {fh.cancel}
                         </button>

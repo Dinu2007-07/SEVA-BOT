@@ -28,7 +28,7 @@ export default function AdminPage() {
 
   const a = t.auth.admin;
   const inputCls =
-    "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    "min-h-11 w-full rounded-xl border border-[#C7D6CE] bg-white px-3.5 text-sm font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +45,7 @@ export default function AdminPage() {
 
   return (
     <AuthShell roleId="admin">
-      <div className="mb-5 flex items-center gap-2 rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] px-4 py-3 text-xs font-bold text-[#1B4332]">
+      <div className="mb-5 flex items-center gap-2 rounded-2xl border border-[#D8E4DD] bg-[#F4F8F5] px-4 py-3 text-xs font-bold text-[#065F46]">
         <ShieldAlert className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
         <span>{a.restrictedNotice}</span>
       </div>
@@ -57,8 +57,8 @@ export default function AdminPage() {
         className="mt-4 space-y-4"
       >
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-            <UserCheck className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+            <UserCheck className="h-4 w-4 text-[#059669]" aria-hidden="true" />
             <span>{a.identifierLabel}</span>
           </label>
           <input
@@ -72,8 +72,8 @@ export default function AdminPage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-              <Lock className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+              <Lock className="h-4 w-4 text-[#059669]" aria-hidden="true" />
               <span>{a.passwordLabel}</span>
             </label>
             <input
@@ -85,8 +85,8 @@ export default function AdminPage() {
             />
           </div>
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-              <KeyRound className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+              <KeyRound className="h-4 w-4 text-[#059669]" aria-hidden="true" />
               <span>{a.pinLabel}</span>
             </label>
             <input
@@ -106,15 +106,15 @@ export default function AdminPage() {
         <button
           type="submit"
           disabled={busy}
-          className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+          className="min-h-12 w-full rounded-2xl bg-[#059669] px-6 text-sm font-bold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
         >
           {a.loginBtn}
         </button>
       </form>
 
       {!isSupabaseConfigured && (
-        <div className="mt-6 rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
-          <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+        <div className="mt-6 rounded-2xl border border-dashed border-[#A7F3D0] bg-[#F4F8F5] p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#435A4E]">
             {t.common.demoHelperTitle}
           </div>
           <div className="mt-2">
@@ -126,7 +126,7 @@ export default function AdminPage() {
                 setPin("9999");
                 setError(null);
               }}
-              className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
+              className="rounded-xl bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46] hover:bg-[#D1EBD9] cursor-pointer"
             >
               Fill Demo Super-Admin (admin@greentech.in · PIN: 9999)
             </button>

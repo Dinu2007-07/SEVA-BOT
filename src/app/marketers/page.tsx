@@ -69,7 +69,7 @@ export default function MarketersAuthPage() {
 
   const m = t.auth.marketers;
   const inputCls =
-    "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    "min-h-11 w-full rounded-xl border border-[#C7D6CE] bg-white px-3.5 text-sm font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   if (activeMarketer) {
     const categoryLabel = m.categories[activeMarketer.buyerCategory];
@@ -199,7 +199,7 @@ export default function MarketersAuthPage() {
 
   return (
     <AuthShell roleId="marketers">
-      <div className="inline-flex rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] p-1">
+      <div className="inline-flex rounded-2xl border border-[#D8E4DD] bg-[#F4F8F5] p-1">
         <button
           type="button"
           onClick={() => {
@@ -208,8 +208,8 @@ export default function MarketersAuthPage() {
           }}
           className={`min-h-10 rounded-xl px-4 text-sm font-bold transition cursor-pointer ${
             tab === "signup"
-              ? "bg-[#1B4332] text-[#FAF7F0]"
-              : "text-[#1B261E] hover:bg-[#EBE3D2]"
+              ? "bg-[#059669] text-white"
+              : "text-[#0F1F18] hover:bg-[#E7F0EA]"
           }`}
         >
           {t.auth.signUpTab}
@@ -222,8 +222,8 @@ export default function MarketersAuthPage() {
           }}
           className={`min-h-10 rounded-xl px-4 text-sm font-bold transition cursor-pointer ${
             tab === "login"
-              ? "bg-[#1B4332] text-[#FAF7F0]"
-              : "text-[#1B261E] hover:bg-[#EBE3D2]"
+              ? "bg-[#059669] text-white"
+              : "text-[#0F1F18] hover:bg-[#E7F0EA]"
           }`}
         >
           {t.auth.loginTab}
@@ -249,8 +249,8 @@ export default function MarketersAuthPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-                <Building className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+                <Building className="h-4 w-4 text-[#059669]" aria-hidden="true" />
                 <span>{m.businessNameLabel}</span>
               </label>
               <input
@@ -262,9 +262,9 @@ export default function MarketersAuthPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
                 <ShoppingBasket
-                  className="h-4 w-4 text-[#40916C]"
+                  className="h-4 w-4 text-[#059669]"
                   aria-hidden="true"
                 />
                 <span>{m.categoryLabel}</span>
@@ -311,7 +311,7 @@ export default function MarketersAuthPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {m.aadhaarPanLabel}
               </label>
               <input
@@ -320,7 +320,7 @@ export default function MarketersAuthPage() {
                 onChange={(e) => setAadhaarOrPan(e.target.value.toUpperCase())}
                 className={inputCls}
               />
-              <p className="mt-1 text-[11px] font-semibold text-[#2D6A4F]">
+              <p className="mt-1 text-[11px] font-semibold text-[#059669]">
                 {m.aadhaarMaskNotice}
                 {/^\d{12}$/.test(aadhaarOrPan.replace(/[\s-]/g, ""))
                   ? ` → ${maskAadhaarOrPan(aadhaarOrPan)}`
@@ -328,7 +328,7 @@ export default function MarketersAuthPage() {
               </p>
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+              <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                 {m.gstLabel}
               </label>
               <input
@@ -343,8 +343,8 @@ export default function MarketersAuthPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-              <MapPin className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+              <MapPin className="h-4 w-4 text-[#059669]" aria-hidden="true" />
               <span>{m.addressLabel}</span>
             </label>
             <input
@@ -363,7 +363,7 @@ export default function MarketersAuthPage() {
           <button
             type="submit"
             disabled={busy}
-            className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+            className="min-h-12 w-full rounded-2xl bg-[#059669] px-6 text-sm font-bold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
           >
             {m.submitBtn}
           </button>
@@ -404,14 +404,14 @@ export default function MarketersAuthPage() {
           <button
             type="submit"
             disabled={busy}
-            className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+            className="min-h-12 w-full rounded-2xl bg-[#059669] px-6 text-sm font-bold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
           >
             {m.loginBtn}
           </button>
 
           {!isSupabaseConfigured && (
-            <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+            <div className="rounded-2xl border border-dashed border-[#A7F3D0] bg-[#F4F8F5] p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#435A4E]">
                 {t.common.demoHelperTitle}
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -423,7 +423,7 @@ export default function MarketersAuthPage() {
                       setLoginPassword("SevaDemo@123");
                       setError(null);
                     }}
-                    className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] cursor-pointer"
+                    className="rounded-xl bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46] cursor-pointer"
                   >
                     Verified: marketer@sevabot.in (Anand Maligai)
                   </button>
@@ -436,7 +436,7 @@ export default function MarketersAuthPage() {
                         setLoginOtpVerified(true);
                         setError(null);
                       }}
-                      className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] cursor-pointer"
+                      className="rounded-xl bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46] cursor-pointer"
                     >
                       Verified: 9876511111 (Anand Maligai)
                     </button>

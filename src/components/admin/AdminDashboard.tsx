@@ -48,26 +48,26 @@ export function AdminDashboard() {
   if (!activeAdmin) return null;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[#F4F8F5]">
       <SiteHeader showBackHome />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Control Tower Header Bar */}
-        <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
+      <main className="seva-fade-in mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        {/* Control Tower Header Bar — Deep Obsidian Forest + Champagne Gold */}
+        <section className="rounded-3xl border border-[#10B981]/25 bg-gradient-to-br from-[#06140F] via-[#0B261C] to-[#06140F] p-5 text-white shadow-md sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#0F291E] text-[#52B788]">
+              <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-[#D4AF37]/40 bg-[#06140F] text-[#D4AF37]">
                 <ShieldCheck className="h-7 w-7" aria-hidden="true" />
               </div>
               <div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#1B4332] px-2.5 py-0.5 text-[11px] font-bold text-[#FAF7F0]">
-                  <BadgeCheck className="h-3.5 w-3.5 text-[#52B788]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#D4AF37]/45 bg-[#06140F]/80 px-2.5 py-0.5 text-[11px] font-bold text-[#FDE68A]">
+                  <BadgeCheck className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
                   <span>{t.auth.admin.controlBadge}</span>
                 </span>
-                <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#1B261E]">
+                <h1 className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
                   {activeAdmin.fullName}
                 </h1>
-                <p className="text-xs text-[#4C5E52]">
+                <p className="text-xs text-[#D1E7DC]">
                   {activeAdmin.email} · {activeAdmin.adminCode}
                 </p>
               </div>
@@ -75,11 +75,11 @@ export function AdminDashboard() {
 
             {/* Top bar View Any Dashboard switcher + Reset + Logout */}
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="flex items-center gap-2 rounded-xl border border-[#DFD7C4] bg-white px-3 py-1.5">
-                <Eye className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+              <div className="flex min-h-11 items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#06140F]/80 px-3 py-1.5">
+                <Eye className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
                 <label
                   htmlFor="view-any-dashboard"
-                  className="text-xs font-bold text-[#4C5E52]"
+                  className="text-xs font-bold text-[#D1E7DC]"
                 >
                   {ad.viewAnyLabel}:
                 </label>
@@ -89,13 +89,13 @@ export function AdminDashboard() {
                   onChange={(e) =>
                     setInspectorView(e.target.value as "admin" | InspectorRole)
                   }
-                  className="bg-transparent text-xs font-extrabold text-[#1B4332] focus:outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-extrabold text-white focus:outline-none cursor-pointer"
                 >
-                  <option value="admin">{ad.controlTowerOption}</option>
-                  <option value="farmer">{t.roles.farmer.title}</option>
-                  <option value="government">{t.roles.government.title}</option>
-                  <option value="transporters">{t.roles.transporters.title}</option>
-                  <option value="marketers">{t.roles.marketers.title}</option>
+                  <option className="bg-[#06140F] text-white" value="admin">{ad.controlTowerOption}</option>
+                  <option className="bg-[#06140F] text-white" value="farmer">{t.roles.farmer.title}</option>
+                  <option className="bg-[#06140F] text-white" value="government">{t.roles.government.title}</option>
+                  <option className="bg-[#06140F] text-white" value="transporters">{t.roles.transporters.title}</option>
+                  <option className="bg-[#06140F] text-white" value="marketers">{t.roles.marketers.title}</option>
                 </select>
               </div>
 
@@ -103,7 +103,7 @@ export function AdminDashboard() {
                 <button
                   type="button"
                   onClick={resetDemoData}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#DFD7C4] bg-[#F4EFE4] px-3 py-2 text-xs font-bold text-[#1B261E] hover:bg-[#EBE3D2] cursor-pointer"
+                  className="seva-interactive inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D4AF37]/40 bg-[#0B261C] px-3 py-2 text-xs font-bold text-[#FDE68A] hover:bg-[#12382A] cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.common.resetDemo}</span>
@@ -113,9 +113,9 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => logoutRole("admin")}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#DFD7C4] bg-white px-3.5 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#EBE3D2] cursor-pointer"
+                className="seva-interactive inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#10B981]/30 bg-[#0B261C] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#12382A] cursor-pointer"
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <LogOut className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
                 <span>{t.common.logout}</span>
               </button>
             </div>
@@ -127,10 +127,10 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setActiveTab("verification")}
-                className={`flex min-h-12 items-center justify-between rounded-2xl border px-4 py-2.5 text-sm font-bold transition cursor-pointer ${
+                className={`seva-interactive flex min-h-12 items-center justify-between rounded-2xl border px-4 py-2.5 text-sm font-bold cursor-pointer ${
                   activeTab === "verification"
-                    ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0] shadow-xs"
-                    : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                    ? "border-[#10B981] bg-[#059669] text-white shadow-sm"
+                    : "border-[#10B981]/25 bg-[#06140F]/70 text-[#D1E7DC] hover:bg-[#12382A] hover:text-white"
                 }`}
               >
                 <span className="flex items-center gap-2">
@@ -140,8 +140,8 @@ export function AdminDashboard() {
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                     activeTab === "verification"
-                      ? "bg-[#52B788] text-[#0F291E]"
-                      : "bg-[#FEF3C7] text-[#92400E]"
+                      ? "bg-[#06140F] text-[#D4AF37]"
+                      : "bg-[#D4AF37]/20 text-[#FDE68A]"
                   }`}
                 >
                   {totalPending}
@@ -151,10 +151,10 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setActiveTab("ratesPayments")}
-                className={`flex min-h-12 items-center justify-between rounded-2xl border px-4 py-2.5 text-sm font-bold transition cursor-pointer ${
+                className={`seva-interactive flex min-h-12 items-center justify-between rounded-2xl border px-4 py-2.5 text-sm font-bold cursor-pointer ${
                   activeTab === "ratesPayments"
-                    ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0] shadow-xs"
-                    : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                    ? "border-[#10B981] bg-[#059669] text-white shadow-sm"
+                    : "border-[#10B981]/25 bg-[#06140F]/70 text-[#D1E7DC] hover:bg-[#12382A] hover:text-white"
                 }`}
               >
                 <span className="flex items-center gap-2">
@@ -166,10 +166,10 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setActiveTab("safetyReports")}
-                className={`flex min-h-12 items-center justify-between rounded-2xl border px-4 py-2.5 text-sm font-bold transition cursor-pointer ${
+                className={`seva-interactive flex min-h-12 items-center justify-between rounded-2xl border px-4 py-2.5 text-sm font-bold cursor-pointer ${
                   activeTab === "safetyReports"
-                    ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0] shadow-xs"
-                    : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                    ? "border-[#10B981] bg-[#059669] text-white shadow-sm"
+                    : "border-[#10B981]/25 bg-[#06140F]/70 text-[#D1E7DC] hover:bg-[#12382A] hover:text-white"
                 }`}
               >
                 <span className="flex items-center gap-2">
@@ -180,7 +180,7 @@ export function AdminDashboard() {
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                       activeTab === "safetyReports"
-                        ? "bg-[#FCA5A5] text-[#7F1D1D]"
+                        ? "bg-[#FEF2F2] text-[#991B1B]"
                         : "bg-[#FEE2E2] text-[#991B1B]"
                     }`}
                   >

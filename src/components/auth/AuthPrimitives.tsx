@@ -52,13 +52,13 @@ export function AuthShell({
   const Icon = config.icon;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[#F4F8F5]">
       <SiteHeader showBackHome />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 sm:py-9">
-        <div className="overflow-hidden rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] shadow-sm">
+      <main className="seva-fade-in mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 sm:py-9">
+        <div className="overflow-hidden rounded-3xl border border-[#D8E4DD] bg-white shadow-sm">
           <div className={`h-2 w-full ${config.accentBarClass}`} />
           <div className="p-5 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DFD7C4] pb-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8E4DD] pb-5">
               <div className="flex items-center gap-3.5">
                 <div
                   className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl shadow-xs ${config.iconWrapClass}`}
@@ -71,13 +71,13 @@ export function AuthShell({
                   >
                     {roleText.badge}
                   </span>
-                  <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#1B261E]">
+                  <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0F1F18]">
                     {roleText.title}
                   </h1>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#E5F3EB] px-3 py-1.5 text-xs font-semibold text-[#1B4332]">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4AF37]/35 bg-[#FEF9E7] px-3 py-1.5 text-xs font-semibold text-[#856404]">
+                <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
                 <span>
                   {isSupabaseConfigured
                     ? t.common.onlinePaymentsOnly
@@ -120,7 +120,7 @@ export function PoliciesConsentField({
 
   return (
     <label
-      className={`flex items-start gap-3 rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] px-4 py-3 cursor-pointer ${
+      className={`flex min-h-11 items-start gap-3 rounded-2xl border border-[#D8E4DD] bg-[#F4F8F5] px-4 py-3 cursor-pointer ${
         large ? "text-sm" : "text-xs sm:text-sm"
       }`}
     >
@@ -129,15 +129,15 @@ export function PoliciesConsentField({
         required
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-4 w-4 shrink-0 accent-[#1B4332]"
+        className="mt-0.5 h-4 w-4 shrink-0 accent-[#059669]"
       />
-      <span className="font-semibold text-[#1B261E] leading-relaxed">
+      <span className="font-semibold text-[#0F1F18] leading-relaxed">
         {t.auth.consentPrefix}{" "}
         <Link
           href="/policies"
           target="_blank"
           rel="noopener noreferrer"
-          className="font-extrabold text-[#1B4332] underline hover:text-[#2D6A4F]"
+          className="font-extrabold text-[#059669] underline hover:text-[#047857]"
         >
           {t.auth.consentLinkText}
         </Link>
@@ -166,17 +166,17 @@ export function AuthMethodToggle({
         <button
           type="button"
           onClick={() => onChange("email")}
-          className={`flex ${
+          className={`seva-interactive flex ${
             large ? "min-h-13 px-3.5 text-sm sm:text-base" : "min-h-11 px-3 text-xs sm:text-sm"
-          } items-center justify-center gap-2 rounded-2xl border-2 font-extrabold transition cursor-pointer ${
+          } items-center justify-center gap-2 rounded-2xl border-2 font-extrabold cursor-pointer ${
             method === "email"
-              ? "border-[#1B4332] bg-[#E5F3EB] text-[#1B4332]"
-              : "border-[#DFD7C4] bg-white text-[#4C5E52] hover:bg-[#FAF7F0]"
+              ? "border-[#059669] bg-[#ECFDF5] text-[#065F46] shadow-xs"
+              : "border-[#D8E4DD] bg-white text-[#435A4E] hover:bg-[#F4F8F5]"
           }`}
         >
           <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{t.auth.emailMethodTab}</span>
-          <span className="rounded-full bg-[#1B4332] px-2 py-0.5 text-[10px] font-extrabold text-[#52B788]">
+          <span className="rounded-full bg-[#06140F] px-2 py-0.5 text-[10px] font-extrabold text-[#10B981]">
             {t.auth.freeSmsTag}
           </span>
         </button>
@@ -184,12 +184,12 @@ export function AuthMethodToggle({
         <button
           type="button"
           onClick={() => onChange("phone")}
-          className={`flex ${
+          className={`seva-interactive flex ${
             large ? "min-h-13 px-3.5 text-sm sm:text-base" : "min-h-11 px-3 text-xs sm:text-sm"
-          } items-center justify-center gap-2 rounded-2xl border-2 font-extrabold transition cursor-pointer ${
+          } items-center justify-center gap-2 rounded-2xl border-2 font-extrabold cursor-pointer ${
             method === "phone"
-              ? "border-[#1B4332] bg-[#E5F3EB] text-[#1B4332]"
-              : "border-[#DFD7C4] bg-white text-[#4C5E52] hover:bg-[#FAF7F0]"
+              ? "border-[#059669] bg-[#ECFDF5] text-[#065F46] shadow-xs"
+              : "border-[#D8E4DD] bg-white text-[#435A4E] hover:bg-[#F4F8F5]"
           }`}
         >
           <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -224,15 +224,15 @@ export function EmailPasswordFields({
 }) {
   const { t } = useTranslation();
   const inputCls = large
-    ? "min-h-13 w-full rounded-2xl border border-[#CFC5B0] bg-white px-4 text-base font-semibold text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
-    : "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    ? "min-h-13 w-full rounded-2xl border border-[#C7D6CE] bg-white px-4 text-base font-semibold text-[#0F1F18] focus:border-[#059669] focus:outline-none"
+    : "min-h-11 w-full rounded-xl border border-[#C7D6CE] bg-white px-3.5 text-sm font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-            <Mail className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+            <Mail className="h-4 w-4 text-[#059669]" aria-hidden="true" />
             <span>{t.auth.emailAddressLabel}</span>
           </label>
           <input
@@ -244,8 +244,8 @@ export function EmailPasswordFields({
           />
         </div>
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-            <Lock className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+            <Lock className="h-4 w-4 text-[#059669]" aria-hidden="true" />
             <span>{t.auth.passwordLabel}</span>
           </label>
           <input
@@ -261,8 +261,8 @@ export function EmailPasswordFields({
 
       {onPhoneChange !== undefined && (
         <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-            <Phone className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+          <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+            <Phone className="h-4 w-4 text-[#059669]" aria-hidden="true" />
             <span>{t.auth.phoneLabel}</span>
           </label>
           <input
@@ -276,7 +276,7 @@ export function EmailPasswordFields({
             placeholder={t.auth.phonePlaceholder}
             className={inputCls}
           />
-          <p className="mt-1 text-[11px] font-medium text-[#4C5E52]">
+          <p className="mt-1 text-[11px] font-medium text-[#435A4E]">
             {t.auth.phoneSavedForOrdersHint}
           </p>
         </div>
@@ -310,8 +310,8 @@ export function PhoneOtpField({
 
   const cleanDigits = phone.replace(/\D/g, "");
   const inputCls = large
-    ? "min-h-13 w-full rounded-2xl border border-[#CFC5B0] bg-white px-4 text-lg font-semibold text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
-    : "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    ? "min-h-13 w-full rounded-2xl border border-[#C7D6CE] bg-white px-4 text-lg font-semibold text-[#0F1F18] focus:border-[#059669] focus:outline-none"
+    : "min-h-11 w-full rounded-xl border border-[#C7D6CE] bg-white px-3.5 text-sm font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   const handleSendOtp = async () => {
     if (cleanDigits.length !== 10 || busy) {
@@ -348,8 +348,8 @@ export function PhoneOtpField({
   return (
     <div className="space-y-3">
       <div>
-        <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-          <Phone className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+        <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+          <Phone className="h-4 w-4 text-[#059669]" aria-hidden="true" />
           <span>{t.auth.phoneLabel}</span>
         </label>
         <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -361,16 +361,16 @@ export function PhoneOtpField({
             disabled={otpVerified}
             onChange={(e) => onPhoneChange(e.target.value.replace(/\D/g, "").slice(0, 10))}
             placeholder={t.auth.phonePlaceholder}
-            className={`${inputCls} disabled:bg-[#EBE3D2]`}
+            className={`${inputCls} disabled:bg-[#E7F0EA]`}
           />
           {!otpVerified && (
             <button
               type="button"
               disabled={busy}
               onClick={() => void handleSendOtp()}
-              className={`${
+              className={`seva-interactive ${
                 large ? "min-h-13 px-6 text-base" : "min-h-11 px-4 text-sm"
-              } shrink-0 rounded-2xl bg-[#2D6A4F] font-bold text-[#FAF7F0] transition hover:bg-[#1B4332] disabled:opacity-50 cursor-pointer`}
+              } shrink-0 rounded-2xl bg-[#0B261C] font-bold text-white hover:bg-[#06140F] disabled:opacity-50 cursor-pointer`}
             >
               {otpSent ? t.auth.resendOtp : t.auth.sendOtp}
             </button>
@@ -379,8 +379,8 @@ export function PhoneOtpField({
       </div>
 
       {otpSent && !otpVerified && (
-        <div className="rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-4 space-y-2.5">
-          <p className="text-xs font-bold text-[#1B4332]">
+        <div className="rounded-2xl border border-[#6EE7B7] bg-[#ECFDF5] p-4 space-y-2.5">
+          <p className="text-xs font-bold text-[#065F46]">
             {isSupabaseConfigured
               ? t.auth.otpSentLiveBanner
               : t.auth.otpSentBanner}
@@ -399,9 +399,9 @@ export function PhoneOtpField({
               type="button"
               disabled={busy}
               onClick={() => void handleVerify()}
-              className={`${
+              className={`seva-interactive ${
                 large ? "min-h-13 px-6 text-base" : "min-h-11 px-5 text-sm"
-              } shrink-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#1B4332] font-bold text-[#FAF7F0] transition hover:bg-[#122D21] disabled:opacity-50 cursor-pointer`}
+              } shrink-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#059669] font-bold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer`}
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               <span>{t.auth.verifyOtp}</span>
@@ -411,8 +411,8 @@ export function PhoneOtpField({
       )}
 
       {otpVerified && (
-        <div className="inline-flex items-center gap-2 rounded-xl bg-[#E5F3EB] px-3.5 py-2 text-xs font-bold text-[#1B4332]">
-          <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" aria-hidden="true" />
+        <div className="inline-flex items-center gap-2 rounded-xl bg-[#D1FAE5] px-3.5 py-2 text-xs font-bold text-[#065F46]">
+          <CheckCircle2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
           <span>{t.auth.otpVerifiedBanner}</span>
         </div>
       )}
@@ -444,7 +444,7 @@ export function PendingVerificationCard({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-3xl border border-[#FCD34D] bg-[#FFFBEB] p-6 text-[#78350F]">
+      <div className="rounded-3xl border border-[#D4AF37]/60 bg-[#FEF9E7] p-6 text-[#78350F]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FEF3C7] text-[#B45309]">
@@ -486,16 +486,16 @@ export function PendingVerificationCard({
             <button
               type="button"
               onClick={() => setVerificationStatus(roleType, entityId, "verified")}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#1B4332] px-4 py-2 text-xs font-bold text-[#FAF7F0] transition hover:bg-[#245741] cursor-pointer"
+              className="seva-interactive inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs font-bold text-white hover:bg-[#047857] cursor-pointer"
             >
-              <BadgeCheck className="h-4 w-4 text-[#52B788]" aria-hidden="true" />
+              <BadgeCheck className="h-4 w-4 text-white" aria-hidden="true" />
               <span>{t.common.simulateAdminApprove}</span>
             </button>
             <Link
               href="/admin"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#DFD7C4] bg-[#FAF7F0] px-4 py-2 text-xs font-bold text-[#1B261E] transition hover:bg-[#EBE3D2]"
+              className="seva-interactive inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D8E4DD] bg-white px-4 py-2 text-xs font-bold text-[#0F1F18] hover:bg-[#F4F8F5]"
             >
-              <ShieldCheck className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4 text-[#059669]" aria-hidden="true" />
               <span>{t.common.goToAdmin}</span>
             </Link>
           </div>
@@ -536,21 +536,21 @@ export function VerifiedWorkspacePreview({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#6EE7B7] bg-[#ECFDF5] p-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1B4332] px-3 py-1 text-xs font-bold text-[#FAF7F0]">
-            <BadgeCheck className="h-4 w-4 text-[#52B788]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#06140F] px-3 py-1 text-xs font-bold text-[#10B981]">
+            <BadgeCheck className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
             <span>{badgeLabel}</span>
           </span>
-          <h2 className="mt-2 text-xl font-extrabold text-[#1B261E]">
+          <h2 className="mt-2 text-xl font-extrabold text-[#0F1F18]">
             {accountTitle}
           </h2>
-          <p className="text-sm text-[#4C5E52]">{accountSubtitle}</p>
+          <p className="text-sm text-[#435A4E]">{accountSubtitle}</p>
         </div>
         <button
           type="button"
           onClick={onLogout}
-          className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-[#B7DFC7] bg-white px-4 py-2 text-sm font-bold text-[#1B4332] transition hover:bg-[#FAF7F0] cursor-pointer"
+          className="seva-interactive inline-flex min-h-11 items-center gap-2 rounded-2xl border border-[#D8E4DD] bg-white px-4 py-2 text-sm font-bold text-[#0F1F18] hover:bg-[#F4F8F5] cursor-pointer"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
           <span>{t.common.logout}</span>

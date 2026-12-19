@@ -16,20 +16,20 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <ShieldCheck className="h-5 w-5 text-[#1B4332]" aria-hidden="true" />
+          <ShieldCheck className="h-5 w-5 text-[#065F46]" aria-hidden="true" />
           <div>
-            <div className="text-sm font-extrabold text-[#1B261E]">
+            <div className="text-sm font-extrabold text-[#0F1F18]">
               {ad.labels.inspectorTitle}: {t.roles[role].title}
             </div>
-            <div className="text-xs text-[#4C5E52]">{ad.labels.inspectorDesc}</div>
+            <div className="text-xs text-[#435A4E]">{ad.labels.inspectorDesc}</div>
           </div>
         </div>
         <Link
           href={`/${role}`}
           prefetch={true}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#1B4332] px-3.5 py-1.5 text-xs font-bold text-[#FAF7F0] hover:bg-[#245741]"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#059669] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#047857]"
         >
           <span>{ad.actions.openRoute}</span>
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -44,16 +44,16 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
               return (
                 <div
                   key={land.id}
-                  className="rounded-2xl border border-[#DFD7C4] bg-white p-4 text-xs"
+                  className="rounded-2xl border border-[#D8E4DD] bg-white p-4 text-xs"
                 >
-                  <div className="font-extrabold text-[#1B261E]">
+                  <div className="font-extrabold text-[#0F1F18]">
                     {owner?.fullName ?? land.farmerId} ({land.district})
                   </div>
-                  <div className="mt-1 text-[#4C5E52]">
+                  <div className="mt-1 text-[#435A4E]">
                     {land.totalAcres} ac {land.cents} cents · In Use:{" "}
                     {land.landInUse} ac
                   </div>
-                  <div className="mt-1 font-semibold text-[#2D6A4F]">
+                  <div className="mt-1 font-semibold text-[#059669]">
                     {land.primaryCrops.join(", ")}
                   </div>
                 </div>
@@ -61,19 +61,19 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
             })}
           </div>
 
-          <div className="rounded-2xl border border-[#DFD7C4] bg-white p-4 space-y-2.5">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#4C5E52]">
+          <div className="rounded-2xl border border-[#D8E4DD] bg-white p-4 space-y-2.5">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#435A4E]">
               Active Farmer Crop Listings
             </h3>
             {state.cropListings.map((crop) => (
               <div
                 key={crop.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF7F0] px-3.5 py-2.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3.5 py-2.5 text-xs"
               >
-                <span className="font-bold text-[#1B261E]">
+                <span className="font-bold text-[#0F1F18]">
                   {crop.cropName} ({crop.district}) · {crop.availableQuantityKg} kg
                 </span>
-                <span className="font-bold text-[#1B4332]">
+                <span className="font-bold text-[#065F46]">
                   ₹{crop.expectedPricePerKg}/kg ·{" "}
                   {crop.transportAvailable ? "Transport Ready" : "Needs Transport"}
                 </span>
@@ -86,27 +86,27 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
       {role === "government" && (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-[#DFD7C4] bg-white p-4">
-              <div className="text-xs font-bold text-[#4C5E52]">
+            <div className="rounded-2xl border border-[#D8E4DD] bg-white p-4">
+              <div className="text-xs font-bold text-[#435A4E]">
                 Total Registered Farmers
               </div>
-              <div className="mt-1 text-2xl font-extrabold text-[#1B4332]">
+              <div className="mt-1 text-2xl font-extrabold text-[#065F46]">
                 {state.farmers.length}
               </div>
             </div>
-            <div className="rounded-2xl border border-[#DFD7C4] bg-white p-4">
-              <div className="text-xs font-bold text-[#4C5E52]">
+            <div className="rounded-2xl border border-[#D8E4DD] bg-white p-4">
+              <div className="text-xs font-bold text-[#435A4E]">
                 Total Tracked Acres
               </div>
-              <div className="mt-1 text-2xl font-extrabold text-[#1B4332]">
+              <div className="mt-1 text-2xl font-extrabold text-[#065F46]">
                 {state.farmerLands.reduce((acc, l) => acc + l.totalAcres, 0)} ac
               </div>
             </div>
-            <div className="rounded-2xl border border-[#DFD7C4] bg-white p-4">
-              <div className="text-xs font-bold text-[#4C5E52]">
+            <div className="rounded-2xl border border-[#D8E4DD] bg-white p-4">
+              <div className="text-xs font-bold text-[#435A4E]">
                 Active Land in Use
               </div>
-              <div className="mt-1 text-2xl font-extrabold text-[#40916C]">
+              <div className="mt-1 text-2xl font-extrabold text-[#059669]">
                 {state.farmerLands
                   .reduce((acc, l) => acc + l.landInUse, 0)
                   .toFixed(1)}{" "}
@@ -115,7 +115,7 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#DFD7C4] bg-white p-4 space-y-2">
+          <div className="rounded-2xl border border-[#D8E4DD] bg-white p-4 space-y-2">
             {state.overproductionAlerts.map((alert) => (
               <div
                 key={alert.id}
@@ -137,11 +137,11 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
             {state.transporters.map((tr) => (
               <div
                 key={tr.id}
-                className="flex items-center justify-between gap-2 rounded-2xl border border-[#DFD7C4] bg-white p-4 text-xs"
+                className="flex items-center justify-between gap-2 rounded-2xl border border-[#D8E4DD] bg-white p-4 text-xs"
               >
                 <div>
-                  <div className="font-extrabold text-[#1B261E]">{tr.fullName}</div>
-                  <div className="text-[#4C5E52]">
+                  <div className="font-extrabold text-[#0F1F18]">{tr.fullName}</div>
+                  <div className="text-[#435A4E]">
                     {tr.vehicleType} · {tr.vehicleRc}
                   </div>
                 </div>
@@ -151,7 +151,7 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
                     onClick={() =>
                       setVerificationStatus("transporter", tr.id, "verified")
                     }
-                    className="rounded-lg bg-[#1B4332] px-3 py-1.5 font-bold text-white cursor-pointer"
+                    className="rounded-lg bg-[#059669] px-3 py-1.5 font-bold text-white cursor-pointer"
                   >
                     {ad.actions.verifyBadge}
                   </button>
@@ -160,17 +160,17 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
             ))}
           </div>
 
-          <div className="rounded-2xl border border-[#DFD7C4] bg-white p-4 space-y-2.5">
+          <div className="rounded-2xl border border-[#D8E4DD] bg-white p-4 space-y-2.5">
             {state.transportTrips.map((trip) => (
               <div
                 key={trip.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF7F0] px-3.5 py-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3.5 py-3 text-xs"
               >
                 <div>
-                  <div className="font-extrabold text-[#1B261E]">
+                  <div className="font-extrabold text-[#0F1F18]">
                     {trip.pickupLocation} → {trip.dropLocation}
                   </div>
-                  <div className="text-[#4C5E52]">
+                  <div className="text-[#435A4E]">
                     {trip.cropName} · {trip.kmDistance} km · ₹{trip.fare} · OTP{" "}
                     {trip.pickupOtp} ({trip.status})
                   </div>
@@ -196,13 +196,13 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
             {state.marketers.map((mk) => (
               <div
                 key={mk.id}
-                className="flex items-center justify-between gap-2 rounded-2xl border border-[#DFD7C4] bg-white p-4 text-xs"
+                className="flex items-center justify-between gap-2 rounded-2xl border border-[#D8E4DD] bg-white p-4 text-xs"
               >
                 <div>
-                  <div className="font-extrabold text-[#1B261E]">
+                  <div className="font-extrabold text-[#0F1F18]">
                     {mk.businessName}
                   </div>
-                  <div className="text-[#4C5E52]">
+                  <div className="text-[#435A4E]">
                     {t.auth.marketers.categories[mk.buyerCategory]} · +91{" "}
                     {mk.phone}
                   </div>
@@ -213,7 +213,7 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
                     onClick={() =>
                       setVerificationStatus("marketer", mk.id, "verified")
                     }
-                    className="rounded-lg bg-[#1B4332] px-3 py-1.5 font-bold text-white cursor-pointer"
+                    className="rounded-lg bg-[#059669] px-3 py-1.5 font-bold text-white cursor-pointer"
                   >
                     {ad.actions.verifyBadge}
                   </button>
@@ -222,17 +222,17 @@ export function CrossDashboardInspector({ role }: { role: InspectorRole }) {
             ))}
           </div>
 
-          <div className="rounded-2xl border border-[#DFD7C4] bg-white p-4 space-y-2.5">
+          <div className="rounded-2xl border border-[#D8E4DD] bg-white p-4 space-y-2.5">
             {state.marketerOrders.map((ord) => (
               <div
                 key={ord.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF7F0] px-3.5 py-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3.5 py-3 text-xs"
               >
-                <span className="font-bold text-[#1B261E]">
+                <span className="font-bold text-[#0F1F18]">
                   {ord.cropName} · {ord.quantityKg} kg · ₹
                   {ord.totalAmount.toLocaleString("en-IN")}
                 </span>
-                <span className="rounded-full bg-[#EBE3D2] px-2.5 py-0.5 font-bold text-[#1B261E]">
+                <span className="rounded-full bg-[#E7F0EA] px-2.5 py-0.5 font-bold text-[#0F1F18]">
                   {ord.status}
                 </span>
               </div>

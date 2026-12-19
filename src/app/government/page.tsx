@@ -43,7 +43,7 @@ export default function GovernmentAuthPage() {
 
   const g = t.auth.government;
   const inputCls =
-    "min-h-11 w-full rounded-xl border border-[#CFC5B0] bg-white px-3.5 text-sm font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    "min-h-11 w-full rounded-xl border border-[#C7D6CE] bg-white px-3.5 text-sm font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   if (activeGovt) {
     return <GovernmentDashboard official={activeGovt} />;
@@ -121,7 +121,7 @@ export default function GovernmentAuthPage() {
 
   return (
     <AuthShell roleId="government">
-      <div className="mb-5 flex items-center gap-2 rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] px-4 py-3 text-xs font-bold text-[#1B4332]">
+      <div className="mb-5 flex items-center gap-2 rounded-2xl border border-[#D8E4DD] bg-[#F4F8F5] px-4 py-3 text-xs font-bold text-[#065F46]">
         <ShieldAlert className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
         <span>{g.noPublicSignup}</span>
       </div>
@@ -134,8 +134,8 @@ export default function GovernmentAuthPage() {
           className="mt-4 space-y-4"
         >
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-              <Mail className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+              <Mail className="h-4 w-4 text-[#059669]" aria-hidden="true" />
               <span>{g.emailLabel}</span>
             </label>
             <input
@@ -150,7 +150,7 @@ export default function GovernmentAuthPage() {
           <button
             type="submit"
             disabled={busy}
-            className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-5 text-sm font-bold text-[#FAF7F0] transition hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+            className="min-h-12 w-full rounded-2xl bg-[#059669] px-5 text-sm font-bold text-white transition hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
           >
             {g.checkEmailBtn}
           </button>
@@ -162,7 +162,7 @@ export default function GovernmentAuthPage() {
           onSubmit={(e) => void handleVerifyEmailOtp(e)}
           className="mt-4 space-y-4"
         >
-          <div className="rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-4 text-xs font-semibold text-[#1B4332]">
+          <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-xs font-semibold text-[#065F46]">
             <div>{g.newDeviceNotice}</div>
             <div className="mt-1 font-bold">
               {isSupabaseConfigured ? g.emailOtpSentLive : t.auth.otpSentBanner}
@@ -170,7 +170,7 @@ export default function GovernmentAuthPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+            <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
               {g.emailOtpLabel}
             </label>
             <input
@@ -190,14 +190,14 @@ export default function GovernmentAuthPage() {
                 setStage("email");
                 setError(null);
               }}
-              className="min-h-11 rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] px-4 text-sm font-bold text-[#1B261E] cursor-pointer"
+              className="min-h-11 rounded-2xl border border-[#D8E4DD] bg-[#F4F8F5] px-4 text-sm font-bold text-[#0F1F18] cursor-pointer"
             >
               {t.auth.backBtn}
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="min-h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-5 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+              className="min-h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#059669] px-5 text-sm font-bold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               <span>{t.auth.verifyOtp}</span>
@@ -211,13 +211,13 @@ export default function GovernmentAuthPage() {
           onSubmit={(e) => void handleVerifyPin(e)}
           className="mt-4 space-y-4"
         >
-          <div className="rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-4 text-xs font-semibold text-[#1B4332]">
+          <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-xs font-semibold text-[#065F46]">
             {g.trustedDeviceNotice} ({email})
           </div>
 
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-              <Lock className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+              <Lock className="h-4 w-4 text-[#059669]" aria-hidden="true" />
               <span>{g.pinLabel}</span>
             </label>
             <input
@@ -239,14 +239,14 @@ export default function GovernmentAuthPage() {
                 setError(null);
                 setPinInput("");
               }}
-              className="min-h-11 rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] px-4 text-sm font-bold text-[#1B261E] cursor-pointer"
+              className="min-h-11 rounded-2xl border border-[#D8E4DD] bg-[#F4F8F5] px-4 text-sm font-bold text-[#0F1F18] cursor-pointer"
             >
               {t.auth.backBtn}
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="min-h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-5 text-sm font-bold text-[#FAF7F0] hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+              className="min-h-11 flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#059669] px-5 text-sm font-bold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               <span>{g.pinSubmitBtn}</span>
@@ -272,8 +272,8 @@ export default function GovernmentAuthPage() {
 
       {/* Demo Helper (only when Supabase is NOT configured) */}
       {!isSupabaseConfigured && (
-        <div className="mt-6 rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
-          <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+        <div className="mt-6 rounded-2xl border border-dashed border-[#A7F3D0] bg-[#F4F8F5] p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#435A4E]">
             {t.common.demoHelperTitle}
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -284,7 +284,7 @@ export default function GovernmentAuthPage() {
                 setStage("email");
                 setError(null);
               }}
-              className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
+              className="rounded-xl bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46] hover:bg-[#D1EBD9] cursor-pointer"
             >
               collector@tn.gov.in (New Device · PIN: 1234)
             </button>
@@ -295,7 +295,7 @@ export default function GovernmentAuthPage() {
                 setStage("email");
                 setError(null);
               }}
-              className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#1B261E] border border-[#DFD7C4] hover:bg-[#EBE3D2] cursor-pointer"
+              className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#0F1F18] border border-[#D8E4DD] hover:bg-[#E7F0EA] cursor-pointer"
             >
               fpo.officer@nic.in (PIN: 4321)
             </button>

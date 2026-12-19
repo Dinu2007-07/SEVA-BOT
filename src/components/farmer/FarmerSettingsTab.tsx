@@ -47,9 +47,9 @@ export function FarmerSettingsTab({ farmer }: { farmer: FarmerAccount }) {
   return (
     <div className="space-y-5">
       {/* Large 3-Language Switcher */}
-      <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
-        <div className="flex items-center gap-2 text-lg font-extrabold text-[#1B261E]">
-          <Languages className="h-5 w-5 text-[#40916C]" aria-hidden="true" />
+      <section className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm">
+        <div className="flex items-center gap-2 text-lg font-extrabold text-[#0F1F18]">
+          <Languages className="h-5 w-5 text-[#059669]" aria-hidden="true" />
           <h2>{fs.languageTitle}</h2>
         </div>
 
@@ -63,8 +63,8 @@ export function FarmerSettingsTab({ farmer }: { farmer: FarmerAccount }) {
                 onClick={() => setLocale(opt.code)}
                 className={`min-h-14 rounded-2xl border-2 text-base font-extrabold transition cursor-pointer ${
                   active
-                    ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0] shadow-xs"
-                    : "border-[#DFD7C4] bg-white text-[#1B261E] hover:bg-[#EBE3D2]"
+                    ? "border-[#059669] bg-[#059669] text-white shadow-xs"
+                    : "border-[#D8E4DD] bg-white text-[#0F1F18] hover:bg-[#E7F0EA]"
                 }`}
               >
                 {opt.nativeLabel}
@@ -75,14 +75,14 @@ export function FarmerSettingsTab({ farmer }: { farmer: FarmerAccount }) {
       </section>
 
       {/* Notifications Toggle */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm">
         <div className="flex items-start gap-3">
-          <Bell className="mt-0.5 h-6 w-6 text-[#40916C]" aria-hidden="true" />
+          <Bell className="mt-0.5 h-6 w-6 text-[#059669]" aria-hidden="true" />
           <div>
-            <h2 className="text-base font-extrabold text-[#1B261E]">
+            <h2 className="text-base font-extrabold text-[#0F1F18]">
               {fs.notificationsTitle}
             </h2>
-            <p className="text-xs text-[#4C5E52]">{fs.notificationsDesc}</p>
+            <p className="text-xs text-[#435A4E]">{fs.notificationsDesc}</p>
           </div>
         </div>
         <button
@@ -90,8 +90,8 @@ export function FarmerSettingsTab({ farmer }: { farmer: FarmerAccount }) {
           onClick={() => toggleFarmerNotifications(farmer.id)}
           className={`min-h-12 min-w-24 rounded-2xl px-5 text-sm font-extrabold transition cursor-pointer ${
             notificationsOn
-              ? "bg-[#1B4332] text-[#FAF7F0]"
-              : "border border-[#DFD7C4] bg-white text-[#4C5E52]"
+              ? "bg-[#059669] text-white"
+              : "border border-[#D8E4DD] bg-white text-[#435A4E]"
           }`}
         >
           {notificationsOn ? fs.enabled : fs.disabled}
@@ -99,20 +99,20 @@ export function FarmerSettingsTab({ farmer }: { farmer: FarmerAccount }) {
       </section>
 
       {/* Paid AI Subscriptions */}
-      <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
-        <div className="flex items-center gap-2 text-base font-extrabold text-[#1B261E]">
+      <section className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm">
+        <div className="flex items-center gap-2 text-base font-extrabold text-[#0F1F18]">
           <Sparkles className="h-5 w-5 text-[#B45309]" aria-hidden="true" />
           <h2>{fs.subscriptionsTitle}</h2>
         </div>
 
         {mySubs.length === 0 ? (
-          <p className="mt-2 text-sm text-[#4C5E52]">{fs.noSubscriptions}</p>
+          <p className="mt-2 text-sm text-[#435A4E]">{fs.noSubscriptions}</p>
         ) : (
           <div className="mt-3 space-y-2">
             {mySubs.map((sub) => (
               <div
                 key={sub.id}
-                className="flex items-center justify-between rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]"
+                className="flex items-center justify-between rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-sm font-bold text-[#065F46]"
               >
                 <span>{sub.planName}</span>
                 <span>
@@ -125,8 +125,8 @@ export function FarmerSettingsTab({ farmer }: { farmer: FarmerAccount }) {
       </section>
 
       {/* Report an Issue */}
-      <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
-        <div className="flex items-center gap-2 text-base font-extrabold text-[#1B261E]">
+      <section className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm">
+        <div className="flex items-center gap-2 text-base font-extrabold text-[#0F1F18]">
           <MessageSquareWarning
             className="h-5 w-5 text-[#B45309]"
             aria-hidden="true"
@@ -135,8 +135,8 @@ export function FarmerSettingsTab({ farmer }: { farmer: FarmerAccount }) {
         </div>
 
         {reportSent && (
-          <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]">
-            <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" aria-hidden="true" />
+          <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#ECFDF5] px-4 py-3 text-sm font-bold text-[#065F46]">
+            <CheckCircle2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
             <span>{fs.reportSentToast}</span>
           </div>
         )}
@@ -147,18 +147,18 @@ export function FarmerSettingsTab({ farmer }: { farmer: FarmerAccount }) {
             value={issueTitle}
             onChange={(e) => setIssueTitle(e.target.value)}
             placeholder={fs.issueTitleLabel}
-            className="min-h-12 w-full rounded-2xl border border-[#CFC5B0] bg-white px-4 text-base font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
+            className="min-h-12 w-full rounded-2xl border border-[#C7D6CE] bg-white px-4 text-base font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none"
           />
           <textarea
             rows={3}
             value={issueDesc}
             onChange={(e) => setIssueDesc(e.target.value)}
             placeholder={fs.issueDescLabel}
-            className="w-full rounded-2xl border border-[#CFC5B0] bg-white p-4 text-base font-medium text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
+            className="w-full rounded-2xl border border-[#C7D6CE] bg-white p-4 text-base font-medium text-[#0F1F18] focus:border-[#059669] focus:outline-none"
           />
           <button
             type="submit"
-            className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-6 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+            className="min-h-12 w-full rounded-2xl bg-[#059669] px-6 text-sm font-extrabold text-white hover:bg-[#047857] cursor-pointer"
           >
             {fs.submitReportBtn}
           </button>

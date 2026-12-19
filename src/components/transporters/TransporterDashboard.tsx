@@ -149,21 +149,21 @@ export function TransporterDashboard({
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 space-y-6">
         {/* Top Driver Profile & Online/Offline Toggle */}
-        <section className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm">
+        <section className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2D6A4F] text-[#FAF7F0]">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#059669] text-white">
                 <Truck className="h-7 w-7" aria-hidden="true" />
               </div>
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1B4332] px-3 py-0.5 text-xs font-bold text-[#FAF7F0]">
-                  <BadgeCheck className="h-3.5 w-3.5 text-[#52B788]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#059669] px-3 py-0.5 text-xs font-bold text-white">
+                  <BadgeCheck className="h-3.5 w-3.5 text-[#ECFDF5]" aria-hidden="true" />
                   <span>{t.auth.transporters.verifiedBadge}</span>
                 </span>
-                <h1 className="mt-1 text-xl font-extrabold text-[#1B261E]">
+                <h1 className="mt-1 text-xl font-extrabold text-[#0F1F18]">
                   {transporter.fullName}
                 </h1>
-                <p className="text-xs font-semibold text-[#4C5E52]">
+                <p className="text-xs font-semibold text-[#435A4E]">
                   {transporter.vehicleType} ({transporter.vehicleCapacityKg} kg)
                   · {transporter.vehicleRc}
                 </p>
@@ -176,13 +176,13 @@ export function TransporterDashboard({
                 onClick={() => toggleTransporterOnline(transporter.id)}
                 className={`inline-flex min-h-12 items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-extrabold shadow-xs transition cursor-pointer ${
                   transporter.isOnline
-                    ? "bg-[#1B4332] text-[#FAF7F0] hover:bg-[#245741]"
-                    : "border border-[#DFD7C4] bg-white text-[#4C5E52] hover:bg-[#EBE3D2]"
+                    ? "bg-[#059669] text-white hover:bg-[#047857]"
+                    : "border border-[#D8E4DD] bg-white text-[#435A4E] hover:bg-[#E7F0EA]"
                 }`}
               >
                 <Power
                   className={`h-4 w-4 ${
-                    transporter.isOnline ? "text-[#52B788]" : "text-[#991B1B]"
+                    transporter.isOnline ? "text-[#ECFDF5]" : "text-[#991B1B]"
                   }`}
                   aria-hidden="true"
                 />
@@ -194,7 +194,7 @@ export function TransporterDashboard({
               <button
                 type="button"
                 onClick={() => logoutRole("transporters")}
-                className="inline-flex min-h-12 items-center gap-1.5 rounded-2xl border border-[#DFD7C4] bg-white px-4 text-sm font-bold text-[#1B261E] hover:bg-[#EBE3D2] cursor-pointer"
+                className="inline-flex min-h-12 items-center gap-1.5 rounded-2xl border border-[#D8E4DD] bg-white px-4 text-sm font-bold text-[#0F1F18] hover:bg-[#E7F0EA] cursor-pointer"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span>{t.common.logout}</span>
@@ -209,16 +209,16 @@ export function TransporterDashboard({
               onClick={() => setActiveTab("requests")}
               className={`flex min-h-12 items-center justify-between rounded-2xl border px-4 py-2.5 text-sm font-bold transition cursor-pointer ${
                 activeTab === "requests"
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                  : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                  ? "border-[#059669] bg-[#059669] text-white"
+                  : "border-[#D8E4DD] bg-[#F4F8F5] text-[#0F1F18] hover:bg-[#E7F0EA]"
               }`}
             >
               <span>{td.tabs.requests}</span>
-              <span
+                <span
                 className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                   activeTab === "requests"
-                    ? "bg-[#52B788] text-[#0F291E]"
-                    : "bg-[#DFD7C4] text-[#1B261E]"
+                    ? "bg-[#06140F] text-[#D4AF37]"
+                    : "bg-[#E7F0EA] text-[#0F1F18]"
                 }`}
               >
                 {incomingRequests.length}
@@ -230,8 +230,8 @@ export function TransporterDashboard({
               onClick={() => setActiveTab("activeTrip")}
               className={`flex min-h-12 items-center justify-between rounded-2xl border px-4 py-2.5 text-sm font-bold transition cursor-pointer ${
                 activeTab === "activeTrip"
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                  : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                  ? "border-[#059669] bg-[#059669] text-white"
+                  : "border-[#D8E4DD] bg-[#F4F8F5] text-[#0F1F18] hover:bg-[#E7F0EA]"
               }`}
             >
               <span>{td.tabs.activeTrip}</span>
@@ -247,16 +247,16 @@ export function TransporterDashboard({
               onClick={() => setActiveTab("earnings")}
               className={`flex min-h-12 items-center justify-between rounded-2xl border px-4 py-2.5 text-sm font-bold transition cursor-pointer ${
                 activeTab === "earnings"
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                  : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                  ? "border-[#059669] bg-[#059669] text-white"
+                  : "border-[#D8E4DD] bg-[#F4F8F5] text-[#0F1F18] hover:bg-[#E7F0EA]"
               }`}
             >
               <span>{td.tabs.earnings}</span>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                   activeTab === "earnings"
-                    ? "bg-[#52B788] text-[#0F291E]"
-                    : "bg-[#E5F3EB] text-[#1B4332]"
+                    ? "bg-[#10B981] text-[#06140F]"
+                    : "bg-[#ECFDF5] text-[#065F46]"
                 }`}
               >
                 ₹{totalWallet.toLocaleString("en-IN")}
@@ -276,31 +276,31 @@ export function TransporterDashboard({
 
             {/* Pooling Banner */}
             {incomingRequests.length >= 2 && (
-              <div className="rounded-3xl border-2 border-[#40916C] bg-[#E5F3EB] p-5 space-y-3">
+              <div className="rounded-3xl border-2 border-[#40916C] bg-[#ECFDF5] p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-sm font-extrabold text-[#1B4332]">
+                  <div className="flex items-center gap-2 text-sm font-extrabold text-[#065F46]">
                     <Layers className="h-5 w-5" aria-hidden="true" />
                     <span>{td.requests.poolTitle}</span>
                   </div>
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#1B4332]">
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#065F46]">
                     {selectedPoolTrips.length} / 3 {td.requests.poolSelected}
                   </span>
                 </div>
-                <p className="text-xs font-medium text-[#2D6A4F]">
+                <p className="text-xs font-medium text-[#059669]">
                   {td.requests.poolDesc}
                 </p>
 
                 {selectedPoolTrips.length >= 2 && (
-                  <div className="rounded-2xl border border-[#B7DFC7] bg-white p-4 space-y-3">
+                  <div className="rounded-2xl border border-[#A7F3D0] bg-white p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                       <div>
-                        <div className="font-extrabold text-[#1B261E]">
+                        <div className="font-extrabold text-[#0F1F18]">
                           {selectedPoolTrips
                             .map((tr) => tr.pickupLocation.split(",")[0])
                             .join(" + ")}{" "}
                           → {selectedPoolTrips[0].dropLocation}
                         </div>
-                        <div className="mt-0.5 font-semibold text-[#4C5E52]">
+                        <div className="mt-0.5 font-semibold text-[#435A4E]">
                           {poolSummary.totalWeightKg} /{" "}
                           {transporter.vehicleCapacityKg} kg ·{" "}
                           {poolSummary.combinedKm} km · Base Pickup ₹
@@ -310,10 +310,10 @@ export function TransporterDashboard({
                       </div>
 
                       <div className="text-right">
-                        <div className="text-[11px] font-bold uppercase text-[#4C5E52]">
+                        <div className="text-[11px] font-bold uppercase text-[#435A4E]">
                           {td.requests.poolCombinedFare}
                         </div>
-                        <div className="text-2xl font-extrabold text-[#1B4332]">
+                        <div className="text-2xl font-extrabold text-[#065F46]">
                           ₹{poolSummary.totalFare.toLocaleString("en-IN")}
                         </div>
                       </div>
@@ -329,7 +329,7 @@ export function TransporterDashboard({
                       type="button"
                       disabled={!transporter.isOnline || poolExceedsCapacity}
                       onClick={handleAcceptPool}
-                      className="min-h-12 w-full rounded-2xl bg-[#1B4332] px-5 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                      className="min-h-12 w-full rounded-2xl bg-[#059669] px-5 text-sm font-extrabold text-white hover:bg-[#047857] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
                       {td.requests.acceptPoolBtn.replace(
                         "{count}",
@@ -342,7 +342,7 @@ export function TransporterDashboard({
             )}
 
             {incomingRequests.length === 0 ? (
-              <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-8 text-center text-sm font-semibold text-[#4C5E52]">
+              <div className="rounded-3xl border border-[#D8E4DD] bg-white p-8 text-center text-sm font-semibold text-[#435A4E]">
                 {td.requests.empty}
               </div>
             ) : (
@@ -353,16 +353,16 @@ export function TransporterDashboard({
                 return (
                   <article
                     key={trip.id}
-                    className={`rounded-3xl border bg-[#FAF7F0] p-5 sm:p-6 shadow-sm ${
+                    className={`rounded-3xl border bg-white p-5 sm:p-6 shadow-sm ${
                       isPooled
-                        ? "border-2 border-[#1B4332]"
-                        : "border-[#DFD7C4]"
+                        ? "border-2 border-[#059669]"
+                        : "border-[#D8E4DD]"
                     } ${!transporter.isOnline ? "opacity-65" : ""}`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <div className="inline-flex items-center gap-2 rounded-full bg-[#E5F3EB] px-3 py-1 text-xs font-extrabold text-[#1B4332]">
+                          <div className="inline-flex items-center gap-2 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-extrabold text-[#065F46]">
                             <span>
                               {trip.cropName} · {trip.weightKg} kg
                             </span>
@@ -375,13 +375,13 @@ export function TransporterDashboard({
                             onClick={() => togglePoolSelection(trip.id)}
                             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition cursor-pointer ${
                               isPooled
-                                ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                                : "border-[#B7DFC7] bg-white text-[#1B4332] hover:bg-[#E5F3EB]"
+                                ? "border-[#059669] bg-[#059669] text-white"
+                                : "border-[#A7F3D0] bg-white text-[#065F46] hover:bg-[#ECFDF5]"
                             }`}
                           >
                             {isPooled ? (
                               <CheckSquare
-                                className="h-3.5 w-3.5 text-[#52B788]"
+                                className="h-3.5 w-3.5 text-[#ECFDF5]"
                                 aria-hidden="true"
                               />
                             ) : (
@@ -392,16 +392,16 @@ export function TransporterDashboard({
                         </div>
 
                         <div className="space-y-1 text-sm">
-                          <div className="flex items-center gap-2 font-bold text-[#1B261E]">
+                          <div className="flex items-center gap-2 font-bold text-[#0F1F18]">
                             <MapPin
-                              className="h-4 w-4 text-[#40916C]"
+                              className="h-4 w-4 text-[#059669]"
                               aria-hidden="true"
                             />
                             <span>
                               {td.requests.pickupLabel}: {trip.pickupLocation}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 font-bold text-[#1B261E]">
+                          <div className="flex items-center gap-2 font-bold text-[#0F1F18]">
                             <Navigation
                               className="h-4 w-4 text-[#B45309]"
                               aria-hidden="true"
@@ -413,15 +413,15 @@ export function TransporterDashboard({
                         </div>
                       </div>
 
-                      <div className="rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] px-4 py-3 text-right">
-                        <div className="text-[11px] font-bold uppercase text-[#1B4332]">
+                      <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-right">
+                        <div className="text-[11px] font-bold uppercase text-[#065F46]">
                           {td.requests.kmFareLabel}
                         </div>
-                        <div className="text-2xl font-extrabold text-[#1B4332]">
+                        <div className="text-2xl font-extrabold text-[#065F46]">
                           ₹{adminFare.toLocaleString("en-IN")}
                         </div>
                         {driverRate && (
-                          <div className="text-[11px] text-[#4C5E52]">
+                          <div className="text-[11px] text-[#435A4E]">
                             {td.requests.basePickupShort} ₹{driverRate.baseFare}{" "}
                             + {trip.kmDistance}×₹{driverRate.ratePerKm}
                           </div>
@@ -442,10 +442,10 @@ export function TransporterDashboard({
                           );
                           setActiveTab("activeTrip");
                         }}
-                        className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-5 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                        className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#059669] px-5 text-sm font-extrabold text-white hover:bg-[#047857] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                       >
                         <CheckCircle2
-                          className="h-4 w-4 text-[#52B788]"
+                          className="h-4 w-4 text-[#ECFDF5]"
                           aria-hidden="true"
                         />
                         <span>{td.requests.acceptBtn}</span>
@@ -456,7 +456,7 @@ export function TransporterDashboard({
                         onClick={() =>
                           declineTripRequest(trip.id, transporter.id)
                         }
-                        className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-[#DFD7C4] bg-white px-5 text-sm font-bold text-[#991B1B] hover:bg-[#FEE2E2] cursor-pointer"
+                        className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-[#D8E4DD] bg-white px-5 text-sm font-bold text-[#991B1B] hover:bg-[#FEE2E2] cursor-pointer"
                       >
                         <XCircle className="h-4 w-4" aria-hidden="true" />
                         <span>{td.requests.declineBtn}</span>
@@ -473,7 +473,7 @@ export function TransporterDashboard({
         {activeTab === "activeTrip" && (
           <section className="space-y-4">
             {activeTrips.length === 0 ? (
-              <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-8 text-center text-sm font-semibold text-[#4C5E52]">
+              <div className="rounded-3xl border border-[#D8E4DD] bg-white p-8 text-center text-sm font-semibold text-[#435A4E]">
                 {td.active.empty}
               </div>
             ) : (
@@ -485,7 +485,7 @@ export function TransporterDashboard({
                 return (
                   <div
                     key={activeTrip.id}
-                    className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 shadow-sm space-y-5"
+                    className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 shadow-sm space-y-5"
                   >
                     {activeTrip.sosAlert && (
                       <div className="flex items-center gap-2.5 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3 text-sm font-extrabold text-[#991B1B]">
@@ -521,8 +521,8 @@ export function TransporterDashboard({
                           key={step.label}
                           className={`rounded-xl border px-2 py-2.5 ${
                             step.done
-                              ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0]"
-                              : "border-[#DFD7C4] bg-white text-[#4C5E52]"
+                              ? "border-[#059669] bg-[#059669] text-white"
+                              : "border-[#D8E4DD] bg-white text-[#435A4E]"
                           }`}
                         >
                           {step.label}
@@ -531,10 +531,10 @@ export function TransporterDashboard({
                     </div>
 
                     {/* Route Summary */}
-                    <div className="rounded-2xl border border-[#DFD7C4] bg-white p-4 space-y-1.5">
+                    <div className="rounded-2xl border border-[#D8E4DD] bg-white p-4 space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-base font-extrabold text-[#1B261E]">
+                          <span className="text-base font-extrabold text-[#0F1F18]">
                             {activeTrip.cropName} ({activeTrip.weightKg} kg)
                           </span>
                           {activeTrip.poolId && (
@@ -544,11 +544,11 @@ export function TransporterDashboard({
                             </span>
                           )}
                         </div>
-                        <span className="rounded-full bg-[#E5F3EB] px-3 py-1 text-xs font-extrabold text-[#1B4332]">
+                        <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-extrabold text-[#065F46]">
                           {activeTrip.kmDistance} km · ₹{activeTrip.fare}
                         </span>
                       </div>
-                      <div className="text-xs font-semibold text-[#4C5E52]">
+                      <div className="text-xs font-semibold text-[#435A4E]">
                         {activeTrip.pickupLocation} → {activeTrip.dropLocation}
                       </div>
                     </div>
@@ -559,14 +559,14 @@ export function TransporterDashboard({
                         onSubmit={(e) =>
                           handleVerifyPickupOtp(e, activeTrip.id)
                         }
-                        className="rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-5 space-y-3"
+                        className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-5 space-y-3"
                       >
-                        <label className="flex items-center gap-2 text-sm font-extrabold text-[#1B4332]">
+                        <label className="flex items-center gap-2 text-sm font-extrabold text-[#065F46]">
                           <KeyRound className="h-4 w-4" aria-hidden="true" />
                           <span>{td.active.enterOtpLabel}</span>
                         </label>
                         {!isSupabaseConfigured && (
-                          <div className="text-xs font-bold text-[#2D6A4F]">
+                          <div className="text-xs font-bold text-[#059669]">
                             {td.active.otpDemoHint} {activeTrip.pickupOtp}
                           </div>
                         )}
@@ -588,24 +588,24 @@ export function TransporterDashboard({
                               }))
                             }
                             placeholder="••••"
-                            className="min-h-12 flex-1 rounded-2xl border border-[#CFC5B0] bg-white px-4 text-lg font-extrabold tracking-widest text-[#1B261E] focus:border-[#1B4332] focus:outline-none"
+                            className="min-h-12 flex-1 rounded-2xl border border-[#C7D6CE] bg-white px-4 text-lg font-extrabold tracking-widest text-[#0F1F18] focus:border-[#059669] focus:outline-none"
                           />
                           <button
                             type="submit"
-                            className="min-h-12 rounded-2xl bg-[#1B4332] px-6 text-sm font-extrabold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                            className="min-h-12 rounded-2xl bg-[#059669] px-6 text-sm font-extrabold text-white hover:bg-[#047857] cursor-pointer"
                           >
                             {td.active.verifyOtpBtn}
                           </button>
                         </div>
                       </form>
                     ) : (
-                      <div className="rounded-2xl border border-[#B7DFC7] bg-[#E5F3EB] p-5 space-y-4">
-                        <div className="flex items-center gap-2 text-sm font-extrabold text-[#1B4332]">
+                      <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-5 space-y-4">
+                        <div className="flex items-center gap-2 text-sm font-extrabold text-[#065F46]">
                           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                           <span>{td.active.deliveryCheckTitle}</span>
                         </div>
 
-                        <label className="flex items-center gap-2.5 rounded-xl border border-[#DFD7C4] bg-white px-4 py-3 text-xs font-bold text-[#1B261E] cursor-pointer">
+                        <label className="flex items-center gap-2.5 rounded-xl border border-[#D8E4DD] bg-white px-4 py-3 text-xs font-bold text-[#0F1F18] cursor-pointer">
                           <input
                             type="checkbox"
                             checked={isQualityOk}
@@ -615,7 +615,7 @@ export function TransporterDashboard({
                                 [activeTrip.id]: e.target.checked,
                               }))
                             }
-                            className="h-4 w-4 accent-[#1B4332]"
+                            className="h-4 w-4 accent-[#059669]"
                           />
                           <span>{td.active.qualityCheckLabel}</span>
                         </label>
@@ -629,13 +629,13 @@ export function TransporterDashboard({
                                 [activeTrip.id]: `CAM-PROOF-${activeTrip.id.slice(-4)}.jpg`,
                               }))
                             }
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#1B4332] bg-white px-4 text-xs font-extrabold text-[#1B4332] hover:bg-[#FAF7F0] cursor-pointer"
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#059669] bg-white px-4 text-xs font-extrabold text-[#065F46] hover:bg-[#F4F8F5] cursor-pointer"
                           >
                             <Camera className="h-4 w-4" aria-hidden="true" />
                             <span>{td.active.capturePhotoBtn}</span>
                           </button>
 
-                          <label className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#DFD7C4] bg-white px-3.5 text-xs font-bold text-[#4C5E52] cursor-pointer">
+                          <label className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#D8E4DD] bg-white px-3.5 text-xs font-bold text-[#435A4E] cursor-pointer">
                             <span>{td.active.uploadPhotoLabel}</span>
                             <input
                               type="file"
@@ -654,7 +654,7 @@ export function TransporterDashboard({
                           </label>
 
                           {photoName && (
-                            <span className="rounded-full bg-[#1B4332] px-3 py-1 text-xs font-bold text-[#FAF7F0]">
+                            <span className="rounded-full bg-[#059669] px-3 py-1 text-xs font-bold text-white">
                               {photoName}
                             </span>
                           )}
@@ -670,10 +670,10 @@ export function TransporterDashboard({
                             });
                             setActiveTab("earnings");
                           }}
-                          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-base font-extrabold text-[#FAF7F0] shadow-sm hover:bg-[#245741] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#059669] px-6 text-base font-extrabold text-white shadow-sm hover:bg-[#047857] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                         >
                           <CheckCircle2
-                            className="h-5 w-5 text-[#52B788]"
+                            className="h-5 w-5 text-[#ECFDF5]"
                             aria-hidden="true"
                           />
                           <span>{td.active.markDeliveredBtn}</span>
@@ -701,31 +701,31 @@ export function TransporterDashboard({
         {activeTab === "earnings" && (
           <section className="space-y-5">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5">
-                <div className="text-xs font-bold text-[#4C5E52]">
+              <div className="rounded-3xl border border-[#D8E4DD] bg-white p-5">
+                <div className="text-xs font-bold text-[#435A4E]">
                   {td.earnings.totalTrips}
                 </div>
-                <div className="mt-1 text-3xl font-extrabold text-[#1B4332]">
+                <div className="mt-1 text-3xl font-extrabold text-[#065F46]">
                   {completedTrips.length}
                 </div>
               </div>
-              <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5">
-                <div className="text-xs font-bold text-[#4C5E52]">
+              <div className="rounded-3xl border border-[#D8E4DD] bg-white p-5">
+                <div className="text-xs font-bold text-[#435A4E]">
                   {td.earnings.totalKm}
                 </div>
-                <div className="mt-1 text-3xl font-extrabold text-[#1B4332]">
+                <div className="mt-1 text-3xl font-extrabold text-[#065F46]">
                   {totalKm} km
                 </div>
               </div>
-              <div className="rounded-3xl border border-[#B7DFC7] bg-[#E5F3EB] p-5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#1B4332]">
+              <div className="rounded-3xl border border-[#A7F3D0] bg-[#ECFDF5] p-5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#065F46]">
                   <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{td.earnings.totalWallet}</span>
                 </div>
-                <div className="mt-1 text-3xl font-extrabold text-[#1B4332]">
+                <div className="mt-1 text-3xl font-extrabold text-[#065F46]">
                   ₹{totalWallet.toLocaleString("en-IN")}
                 </div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#2D6A4F]">
+                <div className="mt-0.5 text-[11px] font-semibold text-[#059669]">
                   {td.earnings.walletNote}
                   {penaltyCreditsInr > 0 &&
                     ` (+₹${penaltyCreditsInr} 5% penalty split)`}
@@ -743,7 +743,7 @@ export function TransporterDashboard({
                     key={log.id}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#FDE68A] bg-white px-4 py-2.5 text-xs"
                   >
-                    <span className="font-bold text-[#1B261E]">
+                    <span className="font-bold text-[#0F1F18]">
                       {log.purpose}
                     </span>
                     <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 font-extrabold text-[#166534]">
@@ -754,38 +754,38 @@ export function TransporterDashboard({
               </div>
             )}
 
-            <div className="rounded-3xl border border-[#DFD7C4] bg-[#FAF7F0] p-5 sm:p-6 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-[#1B4332]">
+            <div className="rounded-3xl border border-[#D8E4DD] bg-white p-5 sm:p-6 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#065F46]">
                 <History className="h-4 w-4" aria-hidden="true" />
                 <h2>{td.earnings.historyTitle}</h2>
               </div>
 
               {completedTrips.length === 0 ? (
-                <p className="text-sm text-[#4C5E52]">{td.earnings.empty}</p>
+                <p className="text-sm text-[#435A4E]">{td.earnings.empty}</p>
               ) : (
                 <div className="space-y-2.5">
                   {completedTrips.map((trip) => (
                     <div
                       key={trip.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DFD7C4] bg-white px-4 py-3 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D8E4DD] bg-white px-4 py-3 text-xs"
                     >
                       <div>
-                        <div className="flex flex-wrap items-center gap-2 font-extrabold text-[#1B261E]">
+                        <div className="flex flex-wrap items-center gap-2 font-extrabold text-[#0F1F18]">
                           <span>
                             {trip.cropName} ({trip.weightKg} kg)
                           </span>
                           {trip.qualityCheckPassed && (
-                            <span className="rounded-full bg-[#E5F3EB] px-2 py-0.5 text-[10px] font-bold text-[#1B4332]">
+                            <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#065F46]">
                               {td.earnings.qcVerifiedTag}
                             </span>
                           )}
                         </div>
-                        <div className="text-[#4C5E52]">
+                        <div className="text-[#435A4E]">
                           {trip.pickupLocation} → {trip.dropLocation} (
                           {trip.kmDistance} km)
                         </div>
                       </div>
-                      <span className="rounded-full bg-[#E5F3EB] px-3 py-1 font-extrabold text-[#1B4332]">
+                      <span className="rounded-full bg-[#ECFDF5] px-3 py-1 font-extrabold text-[#065F46]">
                         ₹{trip.fare.toLocaleString("en-IN")}
                       </span>
                     </div>

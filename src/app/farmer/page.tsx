@@ -74,7 +74,7 @@ export default function FarmerAuthPage() {
 
   const f = t.auth.farmer;
   const bigInputCls =
-    "min-h-13 w-full rounded-2xl border border-[#CFC5B0] bg-white px-4 text-base font-semibold text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    "min-h-13 w-full rounded-2xl border border-[#C7D6CE] bg-white px-4 text-base font-semibold text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   // Logged-in farmer view (Pending 6-12 hr lock OR Verified Badge workspace)
   if (activeFarmer) {
@@ -241,8 +241,8 @@ export default function FarmerAuthPage() {
           }}
           className={`flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border-2 px-4 py-3 text-base font-extrabold transition cursor-pointer ${
             mode === "signup"
-              ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0] shadow-sm"
-              : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+              ? "border-[#059669] bg-[#059669] text-white shadow-sm"
+              : "border-[#D8E4DD] bg-[#F4F8F5] text-[#0F1F18] hover:bg-[#E7F0EA]"
           }`}
         >
           <UserPlus className="h-5 w-5" aria-hidden="true" />
@@ -257,8 +257,8 @@ export default function FarmerAuthPage() {
           }}
           className={`flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border-2 px-4 py-3 text-base font-extrabold transition cursor-pointer ${
             mode === "login"
-              ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0] shadow-sm"
-              : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+              ? "border-[#059669] bg-[#059669] text-white shadow-sm"
+              : "border-[#D8E4DD] bg-[#F4F8F5] text-[#0F1F18] hover:bg-[#E7F0EA]"
           }`}
         >
           <UserCheck className="h-5 w-5" aria-hidden="true" />
@@ -273,8 +273,8 @@ export default function FarmerAuthPage() {
       {mode === "signup" ? (
         <div className="mt-5 space-y-5">
           {/* Step Progress Bar */}
-          <div className="flex items-center gap-2 rounded-2xl bg-[#E5F3EB] px-4 py-3 text-sm font-bold text-[#1B4332]">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1B4332] text-xs text-[#FAF7F0]">
+          <div className="flex items-center gap-2 rounded-2xl bg-[#ECFDF5] px-4 py-3 text-sm font-bold text-[#065F46]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#059669] text-xs text-white">
               {step}
             </span>
             <span>{step === 1 ? f.step1Badge : f.step2Badge}</span>
@@ -292,7 +292,7 @@ export default function FarmerAuthPage() {
               />
 
               <div>
-                <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                   {f.fullNameLabel}
                 </label>
                 <input
@@ -332,7 +332,7 @@ export default function FarmerAuthPage() {
               )}
 
               <div>
-                <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                   {f.aadhaarLabel}
                 </label>
                 <input
@@ -346,7 +346,7 @@ export default function FarmerAuthPage() {
                   placeholder="123456789012"
                   className={bigInputCls}
                 />
-                <p className="mt-1.5 text-xs font-semibold text-[#2D6A4F]">
+                <p className="mt-1.5 text-xs font-semibold text-[#059669]">
                   {f.aadhaarMaskNotice}
                   {aadhaarNumber.length === 12
                     ? ` → ${maskAadhaarNumber(aadhaarNumber)}`
@@ -356,7 +356,7 @@ export default function FarmerAuthPage() {
 
               <button
                 type="submit"
-                className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-lg font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] cursor-pointer"
+                className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#059669] px-6 text-lg font-extrabold text-white shadow-sm transition hover:bg-[#047857] cursor-pointer"
               >
                 <span>{t.auth.continueBtn}</span>
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -369,8 +369,8 @@ export default function FarmerAuthPage() {
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-                    <FileText className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+                  <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+                    <FileText className="h-4 w-4 text-[#059669]" aria-hidden="true" />
                     <span>{f.panLabel}</span>
                   </label>
                   <input
@@ -382,8 +382,8 @@ export default function FarmerAuthPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-                    <Building2 className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+                  <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+                    <Building2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
                     <span>{f.bankAccLabel}</span>
                   </label>
                   <input
@@ -397,7 +397,7 @@ export default function FarmerAuthPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                  <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                     {f.holderNameLabel}
                   </label>
                   <input
@@ -408,7 +408,7 @@ export default function FarmerAuthPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                  <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                     {f.bankNameLabel}
                   </label>
                   <input
@@ -419,7 +419,7 @@ export default function FarmerAuthPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                  <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                     {f.bankBranchLabel}
                   </label>
                   <input
@@ -430,8 +430,8 @@ export default function FarmerAuthPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#1B261E]">
-                    <MapPin className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+                  <label className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0F1F18]">
+                    <MapPin className="h-4 w-4 text-[#059669]" aria-hidden="true" />
                     <span>{f.cityLabel}</span>
                   </label>
                   <input
@@ -442,7 +442,7 @@ export default function FarmerAuthPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                  <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                     {f.stateLabel}
                   </label>
                   <input
@@ -453,7 +453,7 @@ export default function FarmerAuthPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                  <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                     {f.countryLabel}
                   </label>
                   <input
@@ -466,7 +466,7 @@ export default function FarmerAuthPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-bold text-[#1B261E]">
+                <label className="mb-1.5 block text-sm font-bold text-[#0F1F18]">
                   {f.pattaLabel}
                 </label>
                 <input
@@ -491,7 +491,7 @@ export default function FarmerAuthPage() {
                     setStep(1);
                     setError(null);
                   }}
-                  className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-[#DFD7C4] bg-[#F4EFE4] px-6 text-base font-bold text-[#1B261E] hover:bg-[#EBE3D2] cursor-pointer"
+                  className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-[#D8E4DD] bg-[#F4F8F5] px-6 text-base font-bold text-[#0F1F18] hover:bg-[#E7F0EA] cursor-pointer"
                 >
                   <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                   <span>{t.auth.backBtn}</span>
@@ -499,9 +499,9 @@ export default function FarmerAuthPage() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-lg font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+                  className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#059669] px-6 text-lg font-extrabold text-white shadow-sm transition hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
                 >
-                  <CheckCircle2 className="h-5 w-5 text-[#52B788]" aria-hidden="true" />
+                  <CheckCircle2 className="h-5 w-5 text-[#ECFDF5]" aria-hidden="true" />
                   <span>{f.submitKycBtn}</span>
                 </button>
               </div>
@@ -547,7 +547,7 @@ export default function FarmerAuthPage() {
           <button
             type="submit"
             disabled={busy}
-            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#1B4332] px-6 text-lg font-extrabold text-[#FAF7F0] shadow-sm transition hover:bg-[#245741] disabled:opacity-50 cursor-pointer"
+            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#059669] px-6 text-lg font-extrabold text-white shadow-sm transition hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
           >
             <span>{f.loginBtn}</span>
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -555,8 +555,8 @@ export default function FarmerAuthPage() {
 
           {/* Demo Quick Test (only in local preview mode) */}
           {!isSupabaseConfigured && (
-            <div className="rounded-2xl border border-dashed border-[#B7DFC7] bg-[#F4EFE4] p-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#4C5E52]">
+            <div className="rounded-2xl border border-dashed border-[#A7F3D0] bg-[#F4F8F5] p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#435A4E]">
                 {t.common.demoHelperTitle}
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -568,7 +568,7 @@ export default function FarmerAuthPage() {
                       setLoginPassword("SevaDemo@123");
                       setError(null);
                     }}
-                    className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
+                    className="rounded-xl bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46] hover:bg-[#D1EBD9] cursor-pointer"
                   >
                     Verified: farmer@sevabot.in (Muthuvel)
                   </button>
@@ -581,7 +581,7 @@ export default function FarmerAuthPage() {
                         setLoginOtpVerified(true);
                         setError(null);
                       }}
-                      className="rounded-xl bg-[#E5F3EB] px-3 py-2 text-xs font-bold text-[#1B4332] hover:bg-[#D1EBD9] cursor-pointer"
+                      className="rounded-xl bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46] hover:bg-[#D1EBD9] cursor-pointer"
                     >
                       Verified: 9876543210 (Muthuvel)
                     </button>

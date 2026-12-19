@@ -23,8 +23,8 @@ function StatusBadge({ status }: { status: VerificationStatus }) {
   const { t } = useTranslation();
   if (status === "verified") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F3EB] px-3 py-1 text-xs font-bold text-[#1B4332]">
-        <BadgeCheck className="h-3.5 w-3.5 text-[#2D6A4F]" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#065F46]">
+        <BadgeCheck className="h-3.5 w-3.5 text-[#059669]" aria-hidden="true" />
         {t.common.verifiedBadge}
       </span>
     );
@@ -62,7 +62,7 @@ function VerificationActions({
   const ad = t.adminDashboard;
 
   return (
-    <div className="mt-4 border-t border-[#DFD7C4] pt-4 space-y-3">
+    <div className="mt-4 border-t border-[#D8E4DD] pt-4 space-y-3">
       {status === "rejected" && rejectionReason && (
         <div className="rounded-xl bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#991B1B]">
           {ad.labels.rejectionReason}: {rejectionReason}
@@ -76,7 +76,7 @@ function VerificationActions({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder={ad.actions.reasonPlaceholder}
-            className="min-h-10 flex-1 rounded-xl border border-[#FCA5A5] bg-white px-3 text-sm text-[#1B261E] focus:outline-none"
+            className="min-h-10 flex-1 rounded-xl border border-[#FCA5A5] bg-white px-3 text-sm text-[#0F1F18] focus:outline-none"
           />
           <div className="flex gap-2">
             <button
@@ -96,7 +96,7 @@ function VerificationActions({
                 setRejectOpen(false);
                 setReason("");
               }}
-              className="min-h-10 rounded-xl border border-[#DFD7C4] bg-[#F4EFE4] px-3 text-xs font-bold text-[#1B261E] cursor-pointer"
+              className="min-h-10 rounded-xl border border-[#D8E4DD] bg-[#F4F8F5] px-3 text-xs font-bold text-[#0F1F18] cursor-pointer"
             >
               {ad.actions.cancel}
             </button>
@@ -107,9 +107,9 @@ function VerificationActions({
           <button
             type="button"
             onClick={() => setVerificationStatus(role, id, "verified")}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#1B4332] px-4 py-2 text-xs font-bold text-[#FAF7F0] shadow-xs transition hover:bg-[#245741] cursor-pointer"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#047857] cursor-pointer"
           >
-            <BadgeCheck className="h-4 w-4 text-[#52B788]" aria-hidden="true" />
+            <BadgeCheck className="h-4 w-4 text-[#ECFDF5]" aria-hidden="true" />
             <span>{ad.actions.verifyBadge}</span>
           </button>
           <button
@@ -221,7 +221,7 @@ export function VerificationRequestsTab() {
   ];
 
   const inputCls =
-    "min-h-10 w-full rounded-xl border border-[#CFC5B0] bg-white px-3 text-sm text-[#1B261E] focus:border-[#1B4332] focus:outline-none";
+    "min-h-10 w-full rounded-xl border border-[#C7D6CE] bg-white px-3 text-sm text-[#0F1F18] focus:border-[#059669] focus:outline-none";
 
   return (
     <div className="space-y-5">
@@ -237,8 +237,8 @@ export function VerificationRequestsTab() {
               onClick={() => setFilter(pill.id)}
               className={`inline-flex min-h-11 items-center gap-2 rounded-2xl border px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer ${
                 active
-                  ? "border-[#1B4332] bg-[#1B4332] text-[#FAF7F0] shadow-xs"
-                  : "border-[#DFD7C4] bg-[#F4EFE4] text-[#1B261E] hover:bg-[#EBE3D2]"
+                  ? "border-[#059669] bg-[#059669] text-white shadow-xs"
+                  : "border-[#D8E4DD] bg-[#F4F8F5] text-[#0F1F18] hover:bg-[#E7F0EA]"
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
@@ -246,8 +246,8 @@ export function VerificationRequestsTab() {
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                   active
-                    ? "bg-[#52B788] text-[#0F291E]"
-                    : "bg-[#DFD7C4] text-[#1B261E]"
+                    ? "bg-[#10B981] text-[#06140F]"
+                    : "bg-[#DFD7C4] text-[#0F1F18]"
                 }`}
               >
                 {pill.count}
@@ -263,14 +263,14 @@ export function VerificationRequestsTab() {
           {sortedFarmers.map((farmer) => (
             <article
               key={farmer.id}
-              className="rounded-2xl border border-[#DFD7C4] bg-white p-5 shadow-2xs"
+              className="rounded-2xl border border-[#D8E4DD] bg-white p-5 shadow-2xs"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#1B261E]">
+                  <h3 className="text-lg font-extrabold text-[#0F1F18]">
                     {farmer.fullName}
                   </h3>
-                  <p className="text-sm font-semibold text-[#40916C]">
+                  <p className="text-sm font-semibold text-[#059669]">
                     +91 {farmer.phone}
                   </p>
                 </div>
@@ -278,37 +278,37 @@ export function VerificationRequestsTab() {
               </div>
 
               <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.aadhaar}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.aadhaar}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {farmer.aadhaarNumber}
                   </dd>
-                  <dd className="mt-0.5 text-[11px] font-bold text-[#2D6A4F]">
+                  <dd className="mt-0.5 text-[11px] font-bold text-[#059669]">
                     {ad.labels.refId}: {farmer.aadhaarRefId}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.pan}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.pan}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {farmer.panNumber}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.patta}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.patta}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {farmer.pattaDetails}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3 sm:col-span-2">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.bank}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3 sm:col-span-2">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.bank}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {farmer.accountHolderName} · A/C {farmer.bankAccountNumber} ·{" "}
                     {farmer.bankName} ({farmer.bankBranch})
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.location}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.location}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {farmer.city}, {farmer.state}, {farmer.country}
                   </dd>
                 </div>
@@ -331,14 +331,14 @@ export function VerificationRequestsTab() {
           {sortedTransporters.map((tr) => (
             <article
               key={tr.id}
-              className="rounded-2xl border border-[#DFD7C4] bg-white p-5 shadow-2xs"
+              className="rounded-2xl border border-[#D8E4DD] bg-white p-5 shadow-2xs"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#1B261E]">
+                  <h3 className="text-lg font-extrabold text-[#0F1F18]">
                     {tr.fullName}
                   </h3>
-                  <p className="text-sm font-semibold text-[#40916C]">
+                  <p className="text-sm font-semibold text-[#059669]">
                     +91 {tr.phone}
                   </p>
                 </div>
@@ -346,33 +346,33 @@ export function VerificationRequestsTab() {
               </div>
 
               <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.license}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.license}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {tr.drivingLicense}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.rc}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.rc}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {tr.vehicleRc}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.vehicle}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.vehicle}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {tr.vehicleType} ({tr.vehicleCapacityKg} kg)
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.insurance}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.insurance}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {tr.insuranceNumber}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3 sm:col-span-2">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.bankUpi}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3 sm:col-span-2">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.bankUpi}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {tr.bankOrUpi}
                   </dd>
                 </div>
@@ -395,14 +395,14 @@ export function VerificationRequestsTab() {
           {sortedMarketers.map((mk) => (
             <article
               key={mk.id}
-              className="rounded-2xl border border-[#DFD7C4] bg-white p-5 shadow-2xs"
+              className="rounded-2xl border border-[#D8E4DD] bg-white p-5 shadow-2xs"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#1B261E]">
+                  <h3 className="text-lg font-extrabold text-[#0F1F18]">
                     {mk.businessName}
                   </h3>
-                  <p className="text-sm font-semibold text-[#40916C]">
+                  <p className="text-sm font-semibold text-[#059669]">
                     +91 {mk.phone}
                   </p>
                 </div>
@@ -410,32 +410,32 @@ export function VerificationRequestsTab() {
               </div>
 
               <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.category}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.category}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {t.auth.marketers.categories[mk.buyerCategory]}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">
                     {ad.labels.aadhaar} / {ad.labels.pan}
                   </dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {mk.aadhaarOrPan}
                   </dd>
-                  <dd className="mt-0.5 text-[11px] font-bold text-[#2D6A4F]">
+                  <dd className="mt-0.5 text-[11px] font-bold text-[#059669]">
                     {ad.labels.refId}: {mk.kycRefId}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.gst}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.gst}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {mk.gstOrTradeLicense || ad.labels.optionalNone}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#FAF7F0] p-3 sm:col-span-3">
-                  <dt className="font-bold text-[#4C5E52]">{ad.labels.address}</dt>
-                  <dd className="mt-0.5 font-semibold text-[#1B261E]">
+                <div className="rounded-xl bg-white p-3 sm:col-span-3">
+                  <dt className="font-bold text-[#435A4E]">{ad.labels.address}</dt>
+                  <dd className="mt-0.5 font-semibold text-[#0F1F18]">
                     {mk.deliveryAddress}
                   </dd>
                 </div>
@@ -457,10 +457,10 @@ export function VerificationRequestsTab() {
         <div className="space-y-5">
           <form
             onSubmit={handleAddGovt}
-            className="rounded-2xl border border-[#DFD7C4] bg-white p-5 space-y-4"
+            className="rounded-2xl border border-[#D8E4DD] bg-white p-5 space-y-4"
           >
-            <div className="flex items-center gap-2 text-sm font-extrabold text-[#1B4332]">
-              <Building2 className="h-4 w-4 text-[#40916C]" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-sm font-extrabold text-[#065F46]">
+              <Building2 className="h-4 w-4 text-[#059669]" aria-hidden="true" />
               <span>{ad.actions.addGovtEmail}</span>
             </div>
 
@@ -508,9 +508,9 @@ export function VerificationRequestsTab() {
               />
               <button
                 type="submit"
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#1B4332] px-4 text-xs font-bold text-[#FAF7F0] hover:bg-[#245741] cursor-pointer"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 text-xs font-bold text-white hover:bg-[#047857] cursor-pointer"
               >
-                <PlusCircle className="h-4 w-4 text-[#52B788]" aria-hidden="true" />
+                <PlusCircle className="h-4 w-4 text-[#ECFDF5]" aria-hidden="true" />
                 <span>{ad.actions.addGovtEmail}</span>
               </button>
             </div>
@@ -520,16 +520,16 @@ export function VerificationRequestsTab() {
             {state.govtAllowlist.map((gov) => (
               <div
                 key={gov.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DFD7C4] bg-white px-5 py-4"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D8E4DD] bg-white px-5 py-4"
               >
                 <div>
-                  <div className="text-sm font-extrabold text-[#1B261E]">
+                  <div className="text-sm font-extrabold text-[#0F1F18]">
                     {gov.officialName}{" "}
-                    <span className="font-semibold text-[#40916C]">
+                    <span className="font-semibold text-[#059669]">
                       · {gov.designation}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-xs text-[#4C5E52]">
+                  <div className="mt-0.5 text-xs text-[#435A4E]">
                     {gov.email} · {gov.district} · PIN: {gov.securityPin}
                   </div>
                 </div>
