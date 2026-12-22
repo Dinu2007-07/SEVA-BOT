@@ -1220,7 +1220,8 @@ export async function fetchLiveSupabaseSnapshot(
         return patch;
       }
       return null;
-    } catch {
+    } catch (err) {
+      console.error("[SevaBot SupabaseSync] fetchLiveSupabaseSnapshot error:", err);
       return null;
     } finally {
       if (inFlightSnapshotKey === cacheKey) {
