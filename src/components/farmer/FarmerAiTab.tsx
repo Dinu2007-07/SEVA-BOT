@@ -117,7 +117,6 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
     mode,
     prompt,
     history,
-    fallbackTopic,
   }: {
     mode: AiMode;
     prompt?: string;
@@ -144,41 +143,55 @@ export function FarmerAiTab({ farmer }: { farmer: FarmerAccount }) {
           history: history.map((m) => ({ sender: m.sender, text: m.text })),
         }),
       });
-      if (!res.ok) throw new Error("AI endpoint failed");
-      const data = (await res.json()) as { text?: string; source?: string };
-      const text =
-        data.text?.trim() ||
-        generateFarmerAiReply({
-          locale,
-          farmerName: farmer.fullName,
-          land,
-          topic: fallbackTopic,
-          question: prompt,
-        });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        text?: string;
+        error?: string;
+        source?: string;
+      };
+      const replyText = data.text?.trim() ?? "";
+      if (!res.ok || data.ok === false || !replyText) {
+        const errorText =
+          data.error?.trim() ||
+          (locale === "ta"
+            ? "AI சேவையிலிருந்து பதில் பெற முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+            : locale === "hi"
+            ? "AI सेवा से उत्तर प्राप्त नहीं हो सका। कृपया पुनः प्रयास करें।"
+            : "Could not get a response from AI right now. Please try again.");
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `ai-err-${Date.now()}`,
+            sender: "ai",
+            text: errorText,
+            source: "error",
+          },
+        ]);
+        return;
+      }
       setMessages((prev) => [
         ...prev,
         {
           id: `ai-${Date.now()}`,
           sender: "ai",
-          text,
-          source: data.source,
+          text: replyText,
+          source: data.source || "gemini-2.5-flash",
         },
       ]);
     } catch {
-      const fallbackText = generateFarmerAiReply({
-        locale,
-        farmerName: farmer.fullName,
-        land,
-        topic: fallbackTopic,
-        question: prompt,
-      });
+      const netErr =
+        locale === "ta"
+          ? "இணைய இணைப்புப் பிழை. சிறிது நேரம் கழித்து முயற்சிக்கவும்."
+          : locale === "hi"
+          ? "नेटवर्क त्रुटि। कृपया थोड़ी देर बाद पुनः प्रयास करें।"
+          : "Network error while contacting AI service. Please try again.";
       setMessages((prev) => [
         ...prev,
         {
-          id: `ai-${Date.now()}`,
+          id: `ai-err-${Date.now()}`,
           sender: "ai",
-          text: fallbackText,
-          source: "local-fallback",
+          text: netErr,
+          source: "error",
         },
       ]);
     } finally {

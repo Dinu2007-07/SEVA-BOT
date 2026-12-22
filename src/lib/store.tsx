@@ -8,6 +8,7 @@ import React, {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import {
@@ -22,13 +23,16 @@ import {
 } from "@/lib/seedData";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import {
+  clearTripSosViaAdminApi,
   deleteCropListingInSupabase,
   deleteGovtOfficialInSupabase,
   fetchAuthenticatedUserRecord,
   fetchLiveSupabaseSnapshot,
   getAuthenticatedSupabaseUid,
   invalidateSupabaseSnapshotCache,
+  provisionAccountViaAdminApi,
   resolveUserReportInSupabase,
+  setSupabaseSyncErrorListener,
   syncCropListingToSupabase,
   syncFarmerLandToSupabase,
   syncFarmerRegistrationToSupabase,
@@ -42,6 +46,7 @@ import {
   syncTransportTripToSupabase,
   syncUserReportToSupabase,
   syncVerificationToSupabase,
+  type SupabaseSnapshotRole,
 } from "@/lib/supabaseSync";
 import type {
   AdminAccount,
@@ -205,6 +210,9 @@ export type AuthResult<T = unknown> =
 
 interface StoreContextValue {
   state: SevaBotState;
+  syncError: string | null;
+  clearSyncError: () => void;
+  refreshLiveData: (role?: SupabaseSnapshotRole) => Promise<void>;
   activeFarmer: FarmerAccount | null;
   activeGovt: GovtOfficial | null;
   activeTransporter: TransporterAccount | null;
@@ -219,8 +227,23 @@ interface StoreContextValue {
   ) => Promise<AuthResult<{ uid: string | null }>>;
   signUpWithEmailPassword: (
     email: string,
-    password: string
+    password: string,
+    redirectPath?: string
   ) => Promise<AuthResult<{ uid: string | null }>>;
+  resendVerificationEmail: (
+    email: string,
+    redirectPath?: string
+  ) => Promise<AuthResult<boolean>>;
+  provisionAccountViaAdmin: (input: {
+    role: "government" | "farmer" | "transporter" | "marketer";
+    email: string;
+    password: string;
+    fullName: string;
+    phone?: string;
+    designation?: string;
+    district?: string;
+    securityPin?: string;
+  }) => Promise<AuthResult<{ id: string; email: string; role: string }>>;
   loginWithEmailPassword: (
     role: "farmer" | "transporter" | "marketer",
     email: string,
@@ -390,8 +413,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     getServerSnapshot
   );
 
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const clearSyncError = useCallback(() => setSyncError(null), []);
+
   useEffect(() => {
     if (!isSupabaseConfigured) return;
+    setSupabaseSyncErrorListener((msg) => setSyncError(msg));
     let active = true;
     const hydrate = async (force = false) => {
       const liveState = await fetchLiveSupabaseSnapshot(readSnapshot(), {
@@ -406,19 +433,104 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
     void hydrate(false);
 
+    const onFocus = () => {
+      if (document.visibilityState === "visible") {
+        void hydrate(false);
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+
     const sb = getSupabaseClient();
     const { data: sub } = sb
       ? sb.auth.onAuthStateChange((event) => {
           if (event === "SIGNED_IN") {
-            void hydrate(false);
+            invalidateSupabaseSnapshotCache();
+            void hydrate(true);
           }
         })
       : { data: { subscription: null } };
 
+    // Cross-device Realtime sync for core tables
+    const realtimeChannel = sb
+      ? sb
+          .channel("sevabot-live-sync")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "profiles" },
+            () => {
+              invalidateSupabaseSnapshotCache();
+              void hydrate(true);
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "crop_listings" },
+            () => {
+              invalidateSupabaseSnapshotCache();
+              void hydrate(true);
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "marketer_orders" },
+            () => {
+              invalidateSupabaseSnapshotCache();
+              void hydrate(true);
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "transport_trips" },
+            () => {
+              invalidateSupabaseSnapshotCache();
+              void hydrate(true);
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "km_rates" },
+            () => {
+              invalidateSupabaseSnapshotCache();
+              void hydrate(true);
+            }
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "user_reports" },
+            () => {
+              invalidateSupabaseSnapshotCache();
+              void hydrate(true);
+            }
+          )
+          .subscribe()
+      : null;
+
     return () => {
       active = false;
+      setSupabaseSyncErrorListener(null);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
       sub?.subscription?.unsubscribe();
+      if (sb && realtimeChannel) {
+        void sb.removeChannel(realtimeChannel);
+      }
     };
+  }, []);
+
+  const refreshLiveData = useCallback(async (role?: SupabaseSnapshotRole) => {
+    if (!isSupabaseConfigured) return;
+    invalidateSupabaseSnapshotCache();
+    const liveState = await fetchLiveSupabaseSnapshot(readSnapshot(), {
+      role,
+      force: true,
+    });
+    if (liveState) {
+      writeState({
+        ...readSnapshot(),
+        ...liveState,
+      });
+    }
   }, []);
 
   const normalizePhone = (phone: string) => phone.replace(/\D/g, "").slice(-10);
@@ -474,7 +586,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const signUpWithEmailPassword = async (
     email: string,
-    password: string
+    password: string,
+    redirectPath?: string
   ): Promise<AuthResult<{ uid: string | null }>> => {
     const cleanEmail = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -494,21 +607,81 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       return { ok: true, data: { uid: null } };
     }
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://seva-bot.vercel.app";
+    const emailRedirectTo = `${origin}${redirectPath || ""}`;
     const { data, error } = await sb.auth.signUp({
       email: cleanEmail,
       password,
+      options: { emailRedirectTo },
     });
     if (error) {
       const msg = error.message.toLowerCase();
       if (msg.includes("already registered") || msg.includes("already exists")) {
         return { ok: false, errorCode: "email_already_registered" };
       }
+      console.error("[signUpWithEmailPassword]", error.message);
       return { ok: false, errorCode: "email_signup_failed" };
     }
     if (!data.session || !data.user) {
       return { ok: false, errorCode: "email_confirm_required" };
     }
     return { ok: true, data: { uid: data.user.id } };
+  };
+
+  const resendVerificationEmail = async (
+    email: string,
+    redirectPath?: string
+  ): Promise<AuthResult<boolean>> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { ok: false, errorCode: "invalid_email" };
+    }
+    const sb = getSupabaseClient();
+    if (!sb) return { ok: true, data: true };
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://seva-bot.vercel.app";
+    const { error } = await sb.auth.resend({
+      type: "signup",
+      email: cleanEmail,
+      options: {
+        emailRedirectTo: `${origin}${redirectPath || ""}`,
+      },
+    });
+    if (error) {
+      setSyncError(`Resend verification failed: ${error.message}`);
+      return { ok: false, errorCode: "otp_send_failed" };
+    }
+    return { ok: true, data: true };
+  };
+
+  const provisionAccountViaAdmin = async (input: {
+    role: "government" | "farmer" | "transporter" | "marketer";
+    email: string;
+    password: string;
+    fullName: string;
+    phone?: string;
+    designation?: string;
+    district?: string;
+    securityPin?: string;
+  }): Promise<AuthResult<{ id: string; email: string; role: string }>> => {
+    const res = await provisionAccountViaAdminApi(input);
+    if (!res.ok || !res.data) {
+      return { ok: false, errorCode: "email_signup_failed" };
+    }
+    await refreshLiveData("admin");
+    return {
+      ok: true,
+      data: {
+        id: res.data.id,
+        email: res.data.email,
+        role: res.data.role,
+      },
+    };
   };
 
   const loginWithEmailPassword = async (
@@ -1258,10 +1431,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ? rejectionReason?.trim() || "KYC mismatch"
         : undefined;
 
+    const prevSnapshot = readSnapshot();
     if (role === "farmer") {
       writeState({
-        ...state,
-        farmers: state.farmers.map((f) =>
+        ...prevSnapshot,
+        farmers: prevSnapshot.farmers.map((f) =>
           f.id === id
             ? {
                 ...f,
@@ -1274,8 +1448,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
     } else if (role === "transporter") {
       writeState({
-        ...state,
-        transporters: state.transporters.map((t) =>
+        ...prevSnapshot,
+        transporters: prevSnapshot.transporters.map((t) =>
           t.id === id
             ? {
                 ...t,
@@ -1288,8 +1462,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
     } else {
       writeState({
-        ...state,
-        marketers: state.marketers.map((m) =>
+        ...prevSnapshot,
+        marketers: prevSnapshot.marketers.map((m) =>
           m.id === id
             ? {
                 ...m,
@@ -1301,11 +1475,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ),
       });
     }
-    void syncVerificationToSupabase(role, id, status, reason);
+    if (isSupabaseConfigured) {
+      void syncVerificationToSupabase(role, id, status, reason).then((res) => {
+        if (!res.ok) {
+          // Revert optimistic change so UI strictly matches server DB truth.
+          writeState(prevSnapshot);
+        } else {
+          void refreshLiveData("admin");
+        }
+      });
+    }
   };
 
   const updateKmRate = (id: string, baseFare: number, ratePerKm: number) => {
-    const nextRates = state.kmRates.map((rate) =>
+    const prevSnapshot = readSnapshot();
+    const nextRates = prevSnapshot.kmRates.map((rate) =>
       rate.id === id
         ? {
             ...rate,
@@ -1315,33 +1499,58 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         : rate
     );
     writeState({
-      ...state,
+      ...prevSnapshot,
       kmRates: nextRates,
     });
     const updatedRate = nextRates.find((r) => r.id === id);
-    if (updatedRate) void syncKmRateToSupabase(updatedRate);
+    if (updatedRate && isSupabaseConfigured) {
+      void syncKmRateToSupabase(updatedRate).then((res) => {
+        if (!res.ok) {
+          writeState(prevSnapshot);
+        } else {
+          void refreshLiveData("admin");
+        }
+      });
+    }
   };
 
   const resolveUserReport = (id: string) => {
+    const prevSnapshot = readSnapshot();
     writeState({
-      ...state,
-      userReports: state.userReports.map((rep) =>
+      ...prevSnapshot,
+      userReports: prevSnapshot.userReports.map((rep) =>
         rep.id === id ? { ...rep, status: "resolved" } : rep
       ),
     });
-    void resolveUserReportInSupabase(id);
+    if (isSupabaseConfigured) {
+      void resolveUserReportInSupabase(id).then((res) => {
+        if (!res.ok) {
+          writeState(prevSnapshot);
+        } else {
+          void refreshLiveData("admin");
+        }
+      });
+    }
   };
 
   const resolveTripSos = (tripId: string) => {
-    const nextTrips = state.transportTrips.map((trip) =>
+    const prevSnapshot = readSnapshot();
+    const nextTrips = prevSnapshot.transportTrips.map((trip) =>
       trip.id === tripId ? { ...trip, sosAlert: false } : trip
     );
     writeState({
-      ...state,
+      ...prevSnapshot,
       transportTrips: nextTrips,
     });
-    const updated = nextTrips.find((tr) => tr.id === tripId);
-    if (updated) void syncTransportTripToSupabase(updated);
+    if (isSupabaseConfigured) {
+      void clearTripSosViaAdminApi(tripId).then((res) => {
+        if (!res.ok) {
+          writeState(prevSnapshot);
+        } else {
+          void refreshLiveData("admin");
+        }
+      });
+    }
   };
 
   const acknowledgeOverproduction = (alertId: string) => {
@@ -2210,6 +2419,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     sendPhoneOtp,
     verifyPhoneOtp,
     signUpWithEmailPassword,
+    resendVerificationEmail,
+    provisionAccountViaAdmin,
     loginWithEmailPassword,
     loginRoleFromSupabase,
     registerFarmer,
@@ -2278,8 +2489,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       sendPhoneOtp: (phone: string) => actionsRef.current.sendPhoneOtp(phone),
       verifyPhoneOtp: (phone: string, token: string) =>
         actionsRef.current.verifyPhoneOtp(phone, token),
-      signUpWithEmailPassword: (email: string, password: string) =>
-        actionsRef.current.signUpWithEmailPassword(email, password),
+      signUpWithEmailPassword: (
+        email: string,
+        password: string,
+        redirectPath?: string
+      ) =>
+        actionsRef.current.signUpWithEmailPassword(
+          email,
+          password,
+          redirectPath
+        ),
+      resendVerificationEmail: (email: string, redirectPath?: string) =>
+        actionsRef.current.resendVerificationEmail(email, redirectPath),
+      provisionAccountViaAdmin: (input: {
+        role: "government" | "farmer" | "transporter" | "marketer";
+        email: string;
+        password: string;
+        fullName: string;
+        phone?: string;
+        designation?: string;
+        district?: string;
+        securityPin?: string;
+      }) => actionsRef.current.provisionAccountViaAdmin(input),
       loginWithEmailPassword: (
         role: "farmer" | "transporter" | "marketer",
         email: string,
@@ -2467,6 +2698,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const contextValue = useMemo<StoreContextValue>(
     () => ({
       state,
+      syncError,
+      clearSyncError,
+      refreshLiveData,
       activeFarmer,
       activeGovt,
       activeTransporter,
@@ -2476,6 +2710,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       state,
+      syncError,
+      clearSyncError,
+      refreshLiveData,
       activeFarmer,
       activeGovt,
       activeTransporter,
@@ -2488,6 +2725,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   return (
     <StoreContext.Provider value={contextValue}>
       {children}
+      {syncError && (
+        <div
+          role="alert"
+          className="fixed bottom-4 right-4 z-50 flex max-w-md items-start gap-3 rounded-2xl border border-[#FCA5A5] bg-[#06140F] px-4 py-3 text-xs font-semibold text-white shadow-xl"
+        >
+          <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-[#EF4444]" />
+          <div className="flex-1 leading-relaxed">
+            <div className="font-extrabold text-[#FCA5A5]">
+              Database Sync Error
+            </div>
+            <div className="mt-0.5 text-[#F4F8F5]">{syncError}</div>
+          </div>
+          <button
+            type="button"
+            onClick={clearSyncError}
+            className="shrink-0 rounded-lg border border-white/20 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-white/10 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
     </StoreContext.Provider>
   );
 }

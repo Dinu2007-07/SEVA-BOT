@@ -23,11 +23,100 @@ import { toStableUuid } from "@/lib/uuid";
 
 export { toStableUuid };
 
-async function safeExec(fn: () => PromiseLike<unknown>): Promise<void> {
+export type SyncResult<T = unknown> =
+  | { ok: true; data?: T }
+  | { ok: false; error: string };
+
+type SyncErrorListener = (message: string) => void;
+let syncErrorListener: SyncErrorListener | null = null;
+
+export function setSupabaseSyncErrorListener(
+  listener: SyncErrorListener | null
+): void {
+  syncErrorListener = listener;
+}
+
+function reportSyncError(context: string, err: unknown): string {
+  const message =
+    err instanceof Error
+      ? err.message
+      : typeof err === "object" &&
+        err !== null &&
+        "message" in err &&
+        typeof (err as { message?: unknown }).message === "string"
+      ? (err as { message: string }).message
+      : String(err || "Unknown database error");
+  const full = `${context}: ${message}`;
+  console.error(`[SevaBot SupabaseSync] ${full}`);
+  syncErrorListener?.(full);
+  return full;
+}
+
+async function safeExec<T = unknown>(
+  context: string,
+  fn: () => PromiseLike<{ data?: T | null; error?: { message: string } | null } | unknown>,
+  options?: { invalidateCache?: boolean }
+): Promise<SyncResult<T>> {
   try {
-    await fn();
-  } catch {
-    // Keep UI resilient on transient network errors.
+    const res = (await fn()) as
+      | { data?: T | null; error?: { message: string } | null }
+      | undefined;
+    if (res && typeof res === "object" && "error" in res && res.error) {
+      const errorMsg = reportSyncError(context, res.error);
+      return { ok: false, error: errorMsg };
+    }
+    if (options?.invalidateCache !== false) {
+      invalidateSupabaseSnapshotCache();
+    }
+    return {
+      ok: true,
+      data:
+        res && typeof res === "object" && "data" in res
+          ? (res.data ?? undefined)
+          : undefined,
+    };
+  } catch (err) {
+    const errorMsg = reportSyncError(context, err);
+    return { ok: false, error: errorMsg };
+  }
+}
+
+async function adminApiRequest<T = unknown>(
+  context: string,
+  url: string,
+  init: RequestInit
+): Promise<SyncResult<T>> {
+  const auth = await getSessionTokenAndUser();
+  if (!auth) {
+    const msg = reportSyncError(context, "Not authenticated");
+    return { ok: false, error: msg };
+  }
+  try {
+    const res = await fetch(url, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${auth.accessToken}`,
+        ...(init.headers ?? {}),
+      },
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+      data?: T;
+    };
+    if (!res.ok || json.ok === false) {
+      const msg = reportSyncError(
+        context,
+        json.error || `HTTP ${res.status}`
+      );
+      return { ok: false, error: msg };
+    }
+    invalidateSupabaseSnapshotCache();
+    return { ok: true, data: json.data };
+  } catch (err) {
+    const msg = reportSyncError(context, err);
+    return { ok: false, error: msg };
   }
 }
 
@@ -218,22 +307,23 @@ export async function fetchAuthenticatedUserRecord(
 
 export async function syncFarmerRegistrationToSupabase(farmer: FarmerAccount) {
   const auth = await getSessionTokenAndUser();
-  if (!auth) return;
+  if (!auth) return { ok: false, error: "Not authenticated" } as SyncResult;
   const { sb, user } = auth;
   const farmerUuid = toStableUuid(farmer.id);
 
-  await safeExec(async () => {
-    await sb.from("profiles").upsert({
+  return safeExec("Save farmer registration", async () => {
+    const profRes = await sb.from("profiles").upsert({
       id: farmerUuid,
       auth_user_id: user.id,
       role: "farmer",
       full_name: farmer.fullName,
       phone: farmer.phone,
-      email: farmer.email?.trim().toLowerCase() || user.email || null,
+      email: farmer.email?.trim().toLowerCase() || user.email?.trim().toLowerCase() || null,
       verification_status: "pending",
       verified_badge: false,
     });
-    await sb.from("farmer_kyc_patta").upsert(
+    if (profRes.error) return profRes;
+    return sb.from("farmer_kyc_patta").upsert(
       {
         farmer_id: farmerUuid,
         aadhaar_masked: maskAadhaarNumber(farmer.aadhaarNumber),
@@ -259,9 +349,9 @@ export async function syncFarmerRegistrationToSupabase(farmer: FarmerAccount) {
 
 export async function syncFarmerLandToSupabase(land: FarmerLand) {
   const auth = await getSessionTokenAndUser();
-  if (!auth) return;
+  if (!auth) return { ok: false, error: "Not authenticated" } as SyncResult;
   const { sb } = auth;
-  await safeExec(() =>
+  return safeExec("Save farmer land", () =>
     sb.from("farmer_lands").upsert({
       id: toStableUuid(land.id),
       farmer_id: toStableUuid(land.farmerId),
@@ -277,22 +367,23 @@ export async function syncFarmerLandToSupabase(land: FarmerLand) {
 
 export async function syncTransporterToSupabase(tr: TransporterAccount) {
   const auth = await getSessionTokenAndUser();
-  if (!auth) return;
+  if (!auth) return { ok: false, error: "Not authenticated" } as SyncResult;
   const { sb, user } = auth;
   const userUuid = toStableUuid(tr.id);
 
-  await safeExec(async () => {
-    await sb.from("profiles").upsert({
+  return safeExec("Save transporter registration", async () => {
+    const profRes = await sb.from("profiles").upsert({
       id: userUuid,
       auth_user_id: user.id,
       role: "transporter",
       full_name: tr.fullName,
       phone: tr.phone,
-      email: tr.email?.trim().toLowerCase() || user.email || null,
+      email: tr.email?.trim().toLowerCase() || user.email?.trim().toLowerCase() || null,
       verification_status: tr.verificationStatus,
       verified_badge: tr.verifiedBadge,
     });
-    await sb.from("transporter_profiles").upsert(
+    if (profRes.error) return profRes;
+    return sb.from("transporter_profiles").upsert(
       {
         user_id: userUuid,
         driving_license: tr.drivingLicense,
@@ -312,22 +403,23 @@ export async function syncTransporterToSupabase(tr: TransporterAccount) {
 
 export async function syncMarketerToSupabase(mk: MarketerAccount) {
   const auth = await getSessionTokenAndUser();
-  if (!auth) return;
+  if (!auth) return { ok: false, error: "Not authenticated" } as SyncResult;
   const { sb, user } = auth;
   const userUuid = toStableUuid(mk.id);
 
-  await safeExec(async () => {
-    await sb.from("profiles").upsert({
+  return safeExec("Save marketer registration", async () => {
+    const profRes = await sb.from("profiles").upsert({
       id: userUuid,
       auth_user_id: user.id,
       role: "marketer",
       full_name: mk.businessName,
       phone: mk.phone,
-      email: mk.email?.trim().toLowerCase() || user.email || null,
+      email: mk.email?.trim().toLowerCase() || user.email?.trim().toLowerCase() || null,
       verification_status: mk.verificationStatus,
       verified_badge: mk.verifiedBadge,
     });
-    await sb.from("marketer_profiles").upsert(
+    if (profRes.error) return profRes;
+    return sb.from("marketer_profiles").upsert(
       {
         user_id: userUuid,
         business_name: mk.businessName,
@@ -349,108 +441,109 @@ export async function syncVerificationToSupabase(
   id: string,
   status: VerificationStatus,
   rejectionReason?: string
-) {
-  const auth = await getSessionTokenAndUser();
-  if (!auth) return;
-  const { sb } = auth;
-  const userUuid = toStableUuid(id);
-  const verifiedBadge = status === "verified";
-
-  await safeExec(async () => {
-    await sb
-      .from("profiles")
-      .update({
-        verification_status: status,
-        verified_badge: verifiedBadge,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", userUuid);
-
-    if (role === "farmer") {
-      await sb
-        .from("farmer_kyc_patta")
-        .update({
-          verification_status: status,
-          verified_badge: verifiedBadge,
-          rejection_reason: rejectionReason ?? null,
-          verified_at: verifiedBadge ? new Date().toISOString() : null,
-        })
-        .eq("farmer_id", userUuid);
-    } else if (role === "transporter") {
-      await sb
-        .from("transporter_profiles")
-        .update({
-          verification_status: status,
-          verified_badge: verifiedBadge,
-        })
-        .eq("user_id", userUuid);
-    } else {
-      await sb
-        .from("marketer_profiles")
-        .update({
-          verification_status: status,
-          verified_badge: verifiedBadge,
-        })
-        .eq("user_id", userUuid);
-    }
+): Promise<
+  SyncResult<{
+    id: string;
+    role: "farmer" | "transporter" | "marketer";
+    verificationStatus: VerificationStatus;
+    verifiedBadge: boolean;
+    rejectionReason?: string;
+  }>
+> {
+  return adminApiRequest("Verification update", "/api/admin/verifications", {
+    method: "POST",
+    body: JSON.stringify({ role, id, status, rejectionReason }),
   });
 }
 
-export async function syncGovtOfficialToSupabase(gov: GovtOfficial) {
-  const auth = await getSessionTokenAndUser();
-  if (!auth) return;
-  const { sb } = auth;
-  await safeExec(() =>
-    sb.from("govt_allowlist").upsert(
-      {
-        id: toStableUuid(gov.id),
-        email: gov.email,
-        official_name: gov.officialName,
+export async function syncGovtOfficialToSupabase(
+  gov: GovtOfficial
+): Promise<SyncResult<GovtOfficial>> {
+  return adminApiRequest<GovtOfficial>(
+    "Government allowlist save",
+    "/api/admin/govt",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        id: gov.id,
+        email: gov.email.trim().toLowerCase(),
+        officialName: gov.officialName,
         designation: gov.designation,
         district: gov.district,
-        pin_hash: gov.securityPin,
-        failed_attempts: gov.failedAttempts,
-        locked_until: gov.lockedUntil,
-        trusted_device_ids: gov.trustedDeviceIds,
-      },
-      { onConflict: "email" }
-    )
+        securityPin: gov.securityPin,
+      }),
+    }
   );
 }
 
-export async function deleteGovtOfficialInSupabase(id: string) {
-  const auth = await getSessionTokenAndUser();
-  if (!auth) return;
-  const { sb } = auth;
-  await safeExec(() =>
-    sb.from("govt_allowlist").delete().eq("id", toStableUuid(id))
+export async function deleteGovtOfficialInSupabase(
+  id: string
+): Promise<SyncResult<{ id: string }>> {
+  return adminApiRequest<{ id: string }>(
+    "Government allowlist delete",
+    `/api/admin/govt?id=${encodeURIComponent(id)}`,
+    { method: "DELETE" }
   );
 }
 
-export async function syncKmRateToSupabase(rate: KmRate) {
-  const auth = await getSessionTokenAndUser();
-  if (!auth) return;
-  const { sb } = auth;
-  await safeExec(() =>
-    sb.from("km_rates").upsert(
-      {
-        id: toStableUuid(rate.id),
-        vehicle_type: rate.vehicleType,
-        capacity_label: rate.capacityLabel,
-        base_pickup_charge: rate.baseFare,
-        rate_per_km: rate.ratePerKm,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "vehicle_type" }
-    )
-  );
+export async function provisionAccountViaAdminApi(payload: {
+  role: "government" | "farmer" | "transporter" | "marketer";
+  email: string;
+  password: string;
+  fullName: string;
+  phone?: string;
+  designation?: string;
+  district?: string;
+  securityPin?: string;
+}): Promise<
+  SyncResult<{
+    id: string;
+    role: string;
+    email: string;
+    fullName: string;
+    phone: string;
+    verificationStatus: VerificationStatus;
+    verifiedBadge: boolean;
+  }>
+> {
+  return adminApiRequest("Admin account provisioning", "/api/admin/accounts", {
+    method: "POST",
+    body: JSON.stringify({
+      ...payload,
+      email: payload.email.trim().toLowerCase(),
+    }),
+  });
+}
+
+export async function syncKmRateToSupabase(
+  rate: KmRate
+): Promise<SyncResult<KmRate>> {
+  return adminApiRequest<KmRate>("KM rate update", "/api/admin/rates", {
+    method: "POST",
+    body: JSON.stringify({
+      id: rate.id,
+      vehicleType: rate.vehicleType,
+      capacityLabel: rate.capacityLabel,
+      baseFare: rate.baseFare,
+      ratePerKm: rate.ratePerKm,
+    }),
+  });
+}
+
+export async function clearTripSosViaAdminApi(
+  tripId: string
+): Promise<SyncResult> {
+  return adminApiRequest("Clear SOS alert", "/api/admin/reports", {
+    method: "POST",
+    body: JSON.stringify({ action: "clear_sos", id: tripId }),
+  });
 }
 
 export async function syncCropListingToSupabase(crop: CropListing) {
   const auth = await getSessionTokenAndUser();
-  if (!auth) return;
+  if (!auth) return { ok: false, error: "Not authenticated" } as SyncResult;
   const { sb } = auth;
-  await safeExec(() =>
+  return safeExec("Save crop listing", () =>
     sb.from("crop_listings").upsert({
       id: toStableUuid(crop.id),
       farmer_id: toStableUuid(crop.farmerId),
@@ -477,24 +570,29 @@ export async function syncOrderCropListingLockViaServer(payload: {
   availableQuantityKg?: number;
 }) {
   const auth = await getSessionTokenAndUser();
-  if (!auth) return;
-  await safeExec(() =>
-    fetch("/api/orders/sync", {
+  if (!auth) return { ok: false, error: "Not authenticated" } as SyncResult;
+  return safeExec("Sync order listing lock", async () => {
+    const res = await fetch("/api/orders/sync", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${auth.accessToken}`,
       },
       body: JSON.stringify(payload),
-    })
-  );
+    });
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      return { error: { message: json.error || `HTTP ${res.status}` } };
+    }
+    return { data: true, error: null };
+  });
 }
 
 export async function deleteCropListingInSupabase(listingId: string) {
   const auth = await getSessionTokenAndUser();
-  if (!auth) return;
+  if (!auth) return { ok: false, error: "Not authenticated" } as SyncResult;
   const { sb } = auth;
-  await safeExec(() =>
+  return safeExec("Delete crop listing", () =>
     sb.from("crop_listings").delete().eq("id", toStableUuid(listingId))
   );
 }
@@ -504,21 +602,24 @@ export async function purgeExpiredListingsInSupabase(ownerUid?: string) {
   if (!auth || !ownerUid) return;
   const { sb } = auth;
   const cutoffIso = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  await safeExec(() =>
-    sb
-      .from("crop_listings")
-      .delete()
-      .eq("farmer_id", ownerUid)
-      .lte("expires_at", cutoffIso)
-      .eq("is_offline_sale_locked", false)
+  await safeExec(
+    "Purge expired listings",
+    () =>
+      sb
+        .from("crop_listings")
+        .delete()
+        .eq("farmer_id", ownerUid)
+        .lte("expires_at", cutoffIso)
+        .eq("is_offline_sale_locked", false),
+    { invalidateCache: false }
   );
 }
 
 export async function syncMarketerOrderToSupabase(order: MarketerOrder) {
   const auth = await getSessionTokenAndUser();
-  if (!auth) return;
+  if (!auth) return { ok: false, error: "Not authenticated" } as SyncResult;
   const { sb } = auth;
-  await safeExec(() =>
+  return safeExec("Save marketer order", () =>
     sb.from("marketer_orders").upsert({
       id: toStableUuid(order.id),
       marketer_id: toStableUuid(order.marketerId),
@@ -547,9 +648,9 @@ export async function syncMarketerOrderToSupabase(order: MarketerOrder) {
 
 export async function syncTransportTripToSupabase(trip: TransportTrip) {
   const auth = await getSessionTokenAndUser();
-  if (!auth) return;
+  if (!auth) return { ok: false, error: "Not authenticated" } as SyncResult;
   const { sb } = auth;
-  await safeExec(() =>
+  return safeExec("Save transport trip", () =>
     sb.from("transport_trips").upsert({
       id: toStableUuid(trip.id),
       order_id: trip.orderId ? toStableUuid(trip.orderId) : null,
@@ -583,23 +684,28 @@ export async function syncTransportTripToSupabase(trip: TransportTrip) {
 export async function syncSmsNotificationToSupabase(sms: SmsNotification) {
   const auth = await getSessionTokenAndUser();
   if (!auth) return;
-  await safeExec(() =>
-    fetch("/api/sms", {
+  await safeExec("Send SMS notification", async () => {
+    const res = await fetch("/api/sms", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${auth.accessToken}`,
       },
       body: JSON.stringify(sms),
-    })
-  );
+    });
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      return { error: { message: json.error || `HTTP ${res.status}` } };
+    }
+    return { data: true, error: null };
+  });
 }
 
 export async function syncUserReportToSupabase(rep: UserReport) {
   const auth = await getSessionTokenAndUser();
   if (!auth) return;
   const { sb, user } = auth;
-  await safeExec(() =>
+  await safeExec("Submit report", () =>
     sb.from("user_reports").upsert({
       id: toStableUuid(rep.id),
       reporter_id: rep.reporterId ? toStableUuid(rep.reporterId) : user.id,
@@ -614,19 +720,13 @@ export async function syncUserReportToSupabase(rep: UserReport) {
   );
 }
 
-export async function resolveUserReportInSupabase(id: string) {
-  const auth = await getSessionTokenAndUser();
-  if (!auth) return;
-  const { sb } = auth;
-  await safeExec(() =>
-    sb
-      .from("user_reports")
-      .update({
-        status: "resolved",
-        resolved_at: new Date().toISOString(),
-      })
-      .eq("id", toStableUuid(id))
-  );
+export async function resolveUserReportInSupabase(
+  id: string
+): Promise<SyncResult> {
+  return adminApiRequest("Resolve report", "/api/admin/reports", {
+    method: "POST",
+    body: JSON.stringify({ action: "resolve_report", id }),
+  });
 }
 
 function inferSessionRole(current: SevaBotState): SupabaseSnapshotRole | null {
@@ -736,6 +836,12 @@ export async function fetchLiveSupabaseSnapshot(
 
       const nowIso = new Date().toISOString();
 
+      const wantVerifiedDir =
+        !wantFarmerKyc &&
+        (activeRole === "marketer" ||
+          activeRole === "government" ||
+          activeRole === "transporter");
+
       const [
         profilesRes,
         farmerKycRes,
@@ -749,6 +855,7 @@ export async function fetchLiveSupabaseSnapshot(
         ratesRes,
         reportsRes,
         smsRes,
+        verifiedDirRes,
       ] = await Promise.allSettled([
         sb.from("profiles").select(PROFILES_COLS),
         wantFarmerKyc
@@ -787,6 +894,9 @@ export async function fetchLiveSupabaseSnapshot(
         wantSms
           ? sb.from("sms_notifications").select(SMS_COLS)
           : Promise.resolve({ data: null, error: null }),
+        wantVerifiedDir
+          ? sb.rpc("list_verified_farmers_directory")
+          : Promise.resolve({ data: null, error: null }),
       ]);
 
       const patch: Partial<SevaBotState> = {};
@@ -800,6 +910,33 @@ export async function fetchLiveSupabaseSnapshot(
         for (const row of profilesData) {
           profilesById.set(String(row.id), row);
         }
+      }
+
+      const verifiedDirData = wantVerifiedDir
+        ? getSettledData(verifiedDirRes)
+        : null;
+      if (Array.isArray(verifiedDirData)) {
+        patch.farmers = verifiedDirData.map(
+          (row: { id: string; full_name?: string; city?: string; verified_badge?: boolean }) => ({
+            id: String(row.id),
+            fullName: String(row.full_name || "Verified Farmer"),
+            phone: "",
+            aadhaarNumber: "XXXX-XXXX-0000",
+            aadhaarRefId: "",
+            panNumber: "",
+            bankAccountNumber: "",
+            accountHolderName: String(row.full_name || "Verified Farmer"),
+            bankName: "",
+            bankBranch: "",
+            city: String(row.city || "Tamil Nadu"),
+            state: "Tamil Nadu",
+            country: "India",
+            pattaDetails: "",
+            verificationStatus: "verified" as VerificationStatus,
+            verifiedBadge: Boolean(row.verified_badge ?? true),
+            submittedAt: nowIso,
+          })
+        );
       }
 
       const farmerKycData = wantFarmerKyc ? getSettledData(farmerKycRes) : null;

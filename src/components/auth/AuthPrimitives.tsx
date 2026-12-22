@@ -107,6 +107,74 @@ export function ErrorBanner({ message }: { message: string | null }) {
   );
 }
 
+export function EmailVerificationNotice({
+  email,
+  redirectPath,
+}: {
+  email: string;
+  redirectPath: string;
+}) {
+  const { resendVerificationEmail } = useStore();
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [resendErr, setResendErr] = useState<string | null>(null);
+
+  const handleResend = async () => {
+    if (sending || !email.trim()) return;
+    setSending(true);
+    setResendErr(null);
+    const res = await resendVerificationEmail(email.trim().toLowerCase(), redirectPath);
+    setSending(false);
+    if (!res.ok) {
+      setResendErr("Could not resend verification email. Please try again in a minute.");
+      return;
+    }
+    setSent(true);
+  };
+
+  return (
+    <div
+      role="status"
+      className="rounded-2xl border border-[#D4AF37]/60 bg-[#FEF9E7] px-4 py-3.5 text-sm text-[#0F1F18] space-y-2.5"
+    >
+      <div className="flex items-start gap-2.5">
+        <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#856404]" aria-hidden="true" />
+        <div className="space-y-1">
+          <p className="font-extrabold text-[#06140F]">
+            Check your email to verify your account
+          </p>
+          <p className="text-xs font-medium text-[#435A4E]">
+            We sent a verification link to{" "}
+            <span className="font-bold text-[#0F1F18]">
+              {email.trim().toLowerCase()}
+            </span>
+            . Click the link, then return here to sign in.
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          disabled={sending}
+          onClick={() => void handleResend()}
+          className="seva-interactive inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#059669] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
+        >
+          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{sending ? "Sending..." : "Resend verification email"}</span>
+        </button>
+        {sent && (
+          <span className="text-xs font-bold text-[#065F46]">
+            Verification email resent!
+          </span>
+        )}
+        {resendErr && (
+          <span className="text-xs font-bold text-[#991B1B]">{resendErr}</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function PoliciesConsentField({
   checked,
   onChange,

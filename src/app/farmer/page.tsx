@@ -15,6 +15,7 @@ import {
   AuthMethodToggle,
   AuthShell,
   EmailPasswordFields,
+  EmailVerificationNotice,
   ErrorBanner,
   formatAuthError,
   PendingVerificationCard,
@@ -44,6 +45,7 @@ export default function FarmerAuthPage() {
   const [authMethod, setAuthMethod] = useState<AuthMethod>("email");
   const [step, setStep] = useState<1 | 2>(1);
   const [error, setError] = useState<string | null>(null);
+  const [verifyEmailPrompt, setVerifyEmailPrompt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Step 1 fields
@@ -156,9 +158,14 @@ export default function FarmerAuthPage() {
     let resolvedUid = authUid;
     if (authMethod === "email") {
       setBusy(true);
-      const authRes = await signUpWithEmailPassword(email, password);
+      const authRes = await signUpWithEmailPassword(email, password, "/farmer");
       setBusy(false);
       if (!authRes.ok) {
+        if (authRes.errorCode === "email_confirm_required") {
+          setVerifyEmailPrompt(email.trim().toLowerCase());
+          setError(null);
+          return;
+        }
         setError(formatAuthError(t, authRes.errorCode));
         return;
       }
@@ -200,6 +207,11 @@ export default function FarmerAuthPage() {
       );
       setBusy(false);
       if (!res.ok) {
+        if (res.errorCode === "email_confirm_required") {
+          setVerifyEmailPrompt(loginEmail.trim().toLowerCase());
+          setError(null);
+          return;
+        }
         setError(formatAuthError(t, res.errorCode));
         return;
       }
@@ -268,6 +280,12 @@ export default function FarmerAuthPage() {
 
       <div className="mt-5">
         <ErrorBanner message={error} />
+        {verifyEmailPrompt && (
+          <EmailVerificationNotice
+            email={verifyEmailPrompt}
+            redirectPath="/farmer"
+          />
+        )}
       </div>
 
       {mode === "signup" ? (

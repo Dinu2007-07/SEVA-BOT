@@ -128,7 +128,7 @@ function VerificationActions({
 
 export function VerificationRequestsTab() {
   const { t } = useTranslation();
-  const { state, addGovtOfficial, removeGovtOfficial } = useStore();
+  const { state, addGovtOfficial, removeGovtOfficial, provisionAccountViaAdmin } = useStore();
   const [filter, setFilter] = useState<VerificationFilter>("farmers");
 
   // Govt allowlist form state
@@ -138,6 +138,19 @@ export function VerificationRequestsTab() {
   const [district, setDistrict] = useState("");
   const [securityPin, setSecurityPin] = useState("");
   const [govtError, setGovtError] = useState<string | null>(null);
+
+  // Admin account provisioning state (calls /api/admin/accounts)
+  const [provRole, setProvRole] = useState<"government" | "farmer" | "transporter" | "marketer">("government");
+  const [provName, setProvName] = useState("");
+  const [provEmail, setProvEmail] = useState("");
+  const [provPassword, setProvPassword] = useState("");
+  const [provPhone, setProvPhone] = useState("");
+  const [provDesignation, setProvDesignation] = useState("");
+  const [provDistrict, setProvDistrict] = useState("");
+  const [provPin, setProvPin] = useState("");
+  const [provBusy, setProvBusy] = useState(false);
+  const [provMessage, setProvMessage] = useState<string | null>(null);
+  const [provError, setProvError] = useState<string | null>(null);
 
   const ad = t.adminDashboard;
 
@@ -544,6 +557,141 @@ export function VerificationRequestsTab() {
               </div>
             ))}
           </div>
+
+          {/* Server-Side Account Provisioning (Auth + Profile + Allowlist) */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (provBusy) return;
+              setProvError(null);
+              setProvMessage(null);
+              setProvBusy(true);
+              void provisionAccountViaAdmin({
+                role: provRole,
+                fullName: provName,
+                email: provEmail,
+                password: provPassword,
+                phone: provPhone || undefined,
+                designation: provDesignation || undefined,
+                district: provDistrict || undefined,
+                securityPin: provPin || undefined,
+              })
+                .then((res) => {
+                  if (!res.ok) {
+                    setProvError("Account provisioning failed. Check the Database Sync Error banner for details.");
+                    return;
+                  }
+                  setProvMessage(`Created verified ${res.data.role} account: ${res.data.email}`);
+                  setProvName("");
+                  setProvEmail("");
+                  setProvPassword("");
+                  setProvPhone("");
+                  setProvDesignation("");
+                  setProvDistrict("");
+                  setProvPin("");
+                })
+                .finally(() => setProvBusy(false));
+            }}
+            className="rounded-2xl border border-[#D4AF37]/45 bg-[#FEF9E7]/60 p-5 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-sm font-extrabold text-[#06140F]">
+                Provision Real Verified Account (Auth + Profile)
+              </div>
+              <span className="rounded-full bg-[#06140F] px-2.5 py-0.5 text-[10px] font-bold text-[#D4AF37]">
+                email_confirm: true
+              </span>
+            </div>
+            <ErrorBanner message={provError} />
+            {provMessage && (
+              <div className="rounded-xl border border-[#6EE7B7] bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46]">
+                {provMessage}
+              </div>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <select
+                value={provRole}
+                onChange={(e) =>
+                  setProvRole(
+                    e.target.value as "government" | "farmer" | "transporter" | "marketer"
+                  )
+                }
+                className={inputCls}
+              >
+                <option value="government">Government Official</option>
+                <option value="farmer">Farmer</option>
+                <option value="transporter">Transporter</option>
+                <option value="marketer">Marketer</option>
+              </select>
+              <input
+                type="text"
+                required
+                value={provName}
+                onChange={(e) => setProvName(e.target.value)}
+                placeholder="Full Name"
+                className={inputCls}
+              />
+              <input
+                type="email"
+                required
+                value={provEmail}
+                onChange={(e) => setProvEmail(e.target.value)}
+                placeholder="Email (lowercase normalized)"
+                className={inputCls}
+              />
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={provPassword}
+                onChange={(e) => setProvPassword(e.target.value)}
+                placeholder="Temporary Password (min 6)"
+                className={inputCls}
+              />
+              <input
+                type="tel"
+                value={provPhone}
+                onChange={(e) => setProvPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                placeholder="Phone (10 digits, optional)"
+                className={inputCls}
+              />
+              {provRole === "government" && (
+                <>
+                  <input
+                    type="text"
+                    value={provDesignation}
+                    onChange={(e) => setProvDesignation(e.target.value)}
+                    placeholder="Designation"
+                    className={inputCls}
+                  />
+                  <input
+                    type="text"
+                    value={provDistrict}
+                    onChange={(e) => setProvDistrict(e.target.value)}
+                    placeholder="District"
+                    className={inputCls}
+                  />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={provPin}
+                    onChange={(e) => setProvPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                    placeholder="4-digit Security PIN"
+                    className={inputCls}
+                  />
+                </>
+              )}
+              <button
+                type="submit"
+                disabled={provBusy}
+                className="seva-interactive inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#06140F] px-4 text-xs font-bold text-[#10B981] hover:bg-[#0B261C] disabled:opacity-50 cursor-pointer"
+              >
+                <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                <span>{provBusy ? "Creating..." : "Create Verified Account"}</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

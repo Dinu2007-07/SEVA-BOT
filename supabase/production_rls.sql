@@ -519,3 +519,58 @@ create policy "sms_notifications_admin_delete"
   on public.sms_notifications for delete
   to authenticated
   using (public.is_admin());
+
+-- ----------------------------------------------------------------------------
+-- 13. Safe Verified Farmer Directory RPC (Cross-Device Marketplace Visibility)
+--     Exposes ONLY non-sensitive id, full_name, city, verified_badge — NEVER
+--     Aadhaar, PAN, Bank Account, Patta, email, or phone!
+-- ----------------------------------------------------------------------------
+create or replace function public.list_verified_farmers_directory()
+returns table (
+  id uuid,
+  full_name text,
+  city text,
+  verified_badge boolean
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    p.id,
+    p.full_name,
+    coalesce(k.city, 'Tamil Nadu') as city,
+    p.verified_badge
+  from public.profiles p
+  left join public.farmer_kyc_patta k on k.farmer_id = p.id
+  where p.role = 'farmer'
+    and p.verified_badge = true
+    and p.verification_status = 'verified';
+$$;
+
+revoke all on function public.list_verified_farmers_directory() from public, anon;
+grant execute on function public.list_verified_farmers_directory() to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 14. Enable Realtime Broadcast on Core Tables (Cross-Device Sync)
+-- ----------------------------------------------------------------------------
+do $$ begin
+  alter publication supabase_realtime add table public.profiles;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.crop_listings;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.marketer_orders;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.transport_trips;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.km_rates;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.user_reports;
+exception when duplicate_object then null; end $$;
+

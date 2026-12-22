@@ -6,6 +6,7 @@ import {
   CreditCard,
   Eye,
   LogOut,
+  RefreshCw,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
@@ -27,7 +28,8 @@ type AdminTab = "verification" | "ratesPayments" | "safetyReports";
 
 export function AdminDashboard() {
   const { t } = useTranslation();
-  const { state, activeAdmin, logoutRole, resetDemoData } = useStore();
+  const { state, activeAdmin, logoutRole, resetDemoData, refreshLiveData } = useStore();
+  const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>("verification");
   const [inspectorView, setInspectorView] = useState<"admin" | InspectorRole>(
     "admin"
@@ -107,6 +109,26 @@ export function AdminDashboard() {
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.common.resetDemo}</span>
+                </button>
+              )}
+
+              {isSupabaseConfigured && (
+                <button
+                  type="button"
+                  disabled={refreshing}
+                  onClick={() => {
+                    setRefreshing(true);
+                    void refreshLiveData("admin").finally(() =>
+                      setRefreshing(false)
+                    );
+                  }}
+                  className="seva-interactive inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#10B981]/30 bg-[#0B261C] px-3.5 py-2 text-xs font-bold text-[#ECFDF5] hover:bg-[#12382A] disabled:opacity-60 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 text-[#10B981] ${refreshing ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
                 </button>
               )}
 

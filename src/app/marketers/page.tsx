@@ -6,6 +6,7 @@ import {
   AuthMethodToggle,
   AuthShell,
   EmailPasswordFields,
+  EmailVerificationNotice,
   ErrorBanner,
   formatAuthError,
   PendingVerificationCard,
@@ -45,6 +46,7 @@ export default function MarketersAuthPage() {
   const [tab, setTab] = useState<"signup" | "login">("signup");
   const [authMethod, setAuthMethod] = useState<AuthMethod>("email");
   const [error, setError] = useState<string | null>(null);
+  const [verifyEmailPrompt, setVerifyEmailPrompt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Sign-Up
@@ -130,9 +132,18 @@ export default function MarketersAuthPage() {
     let resolvedUid = authUid;
     if (authMethod === "email") {
       setBusy(true);
-      const authRes = await signUpWithEmailPassword(email, password);
+      const authRes = await signUpWithEmailPassword(
+        email,
+        password,
+        "/marketers"
+      );
       setBusy(false);
       if (!authRes.ok) {
+        if (authRes.errorCode === "email_confirm_required") {
+          setVerifyEmailPrompt(email.trim().toLowerCase());
+          setError(null);
+          return;
+        }
         setError(formatAuthError(t, authRes.errorCode));
         return;
       }
@@ -232,6 +243,12 @@ export default function MarketersAuthPage() {
 
       <div className="mt-4">
         <ErrorBanner message={error} />
+        {verifyEmailPrompt && (
+          <EmailVerificationNotice
+            email={verifyEmailPrompt}
+            redirectPath="/marketers"
+          />
+        )}
       </div>
 
       {tab === "signup" ? (
