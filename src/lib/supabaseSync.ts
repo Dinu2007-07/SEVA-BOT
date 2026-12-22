@@ -55,13 +55,17 @@ function reportSyncError(context: string, err: unknown): string {
 async function safeExec<T = unknown>(
   context: string,
   fn: () => PromiseLike<{ data?: T | null; error?: { message: string } | null } | unknown>,
-  options?: { invalidateCache?: boolean }
+  options?: { invalidateCache?: boolean; silent?: boolean }
 ): Promise<SyncResult<T>> {
   try {
     const res = (await fn()) as
       | { data?: T | null; error?: { message: string } | null }
       | undefined;
     if (res && typeof res === "object" && "error" in res && res.error) {
+      if (options?.silent) {
+        console.warn(`[SevaBot SupabaseSync] ${context}: ${res.error.message}`);
+        return { ok: false, error: `${context}: ${res.error.message}` };
+      }
       const errorMsg = reportSyncError(context, res.error);
       return { ok: false, error: errorMsg };
     }
@@ -76,9 +80,36 @@ async function safeExec<T = unknown>(
           : undefined,
     };
   } catch (err) {
+    if (options?.silent) {
+      console.warn(`[SevaBot SupabaseSync] ${context}:`, err);
+      return { ok: false, error: `${context}: ${String(err)}` };
+    }
     const errorMsg = reportSyncError(context, err);
     return { ok: false, error: errorMsg };
   }
+}
+
+async function getSessionTokenAndUser(forceRefresh = false) {
+  const sb = getSupabaseClient();
+  if (!sb) return null;
+  const { data } = await sb.auth.getSession();
+  let session = data.session;
+  const expiresAtMs = session?.expires_at ? session.expires_at * 1000 : 0;
+  const isExpiringSoon = !expiresAtMs || expiresAtMs - Date.now() < 60_000;
+
+  if (forceRefresh || (session && isExpiringSoon)) {
+    const { data: refreshed, error } = await sb.auth.refreshSession();
+    if (!error && refreshed.session) {
+      session = refreshed.session;
+    }
+  }
+
+  if (!session?.user || !session.access_token) return null;
+  return {
+    sb,
+    user: session.user,
+    accessToken: session.access_token,
+  };
 }
 
 async function adminApiRequest<T = unknown>(
@@ -86,30 +117,45 @@ async function adminApiRequest<T = unknown>(
   url: string,
   init: RequestInit
 ): Promise<SyncResult<T>> {
-  const auth = await getSessionTokenAndUser();
+  let auth = await getSessionTokenAndUser(false);
   if (!auth) {
-    const msg = reportSyncError(context, "Not authenticated");
+    auth = await getSessionTokenAndUser(true);
+  }
+  if (!auth) {
+    const msg = reportSyncError(
+      context,
+      "HTTP 401 — Missing Supabase session. Please sign in to /admin again."
+    );
     return { ok: false, error: msg };
   }
-  try {
-    const res = await fetch(url, {
+
+  const sendOnce = async (token: string) =>
+    fetch(url, {
       ...init,
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${auth.accessToken}`,
+        Authorization: `Bearer ${token}`,
         ...(init.headers ?? {}),
       },
     });
+
+  try {
+    let res = await sendOnce(auth.accessToken);
+    if (res.status === 401) {
+      const refreshed = await getSessionTokenAndUser(true);
+      if (refreshed) {
+        res = await sendOnce(refreshed.accessToken);
+      }
+    }
     const json = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
       error?: string;
       data?: T;
     };
     if (!res.ok || json.ok === false) {
-      const msg = reportSyncError(
-        context,
-        json.error || `HTTP ${res.status}`
-      );
+      const reason =
+        json.error || res.statusText || "Server rejected admin request";
+      const msg = reportSyncError(context, `HTTP ${res.status} — ${reason}`);
       return { ok: false, error: msg };
     }
     invalidateSupabaseSnapshotCache();
@@ -118,18 +164,6 @@ async function adminApiRequest<T = unknown>(
     const msg = reportSyncError(context, err);
     return { ok: false, error: msg };
   }
-}
-
-async function getSessionTokenAndUser() {
-  const sb = getSupabaseClient();
-  if (!sb) return null;
-  const { data } = await sb.auth.getSession();
-  if (!data.session?.user) return null;
-  return {
-    sb,
-    user: data.session.user,
-    accessToken: data.session.access_token,
-  };
 }
 
 export async function getAuthenticatedSupabaseUid(): Promise<string | null> {
@@ -611,7 +645,7 @@ export async function purgeExpiredListingsInSupabase(ownerUid?: string) {
         .eq("farmer_id", ownerUid)
         .lte("expires_at", cutoffIso)
         .eq("is_offline_sale_locked", false),
-    { invalidateCache: false }
+    { invalidateCache: false, silent: true }
   );
 }
 
@@ -797,8 +831,8 @@ export async function fetchLiveSupabaseSnapshot(
         }
       }
 
-      // Trigger expired listing purge in the background without blocking initial load.
-      if (activeRole === "farmer" || activeRole === "admin") {
+      // Trigger expired listing purge in the background only for farmers (never blocks /admin).
+      if (activeRole === "farmer") {
         void purgeExpiredListingsInSupabase(user.id);
       }
 

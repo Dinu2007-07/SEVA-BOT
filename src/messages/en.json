@@ -47,6 +47,8 @@
     "email_already_registered": "This email is already registered. Please use Returning Login.",
     "email_signup_failed": "Could not create account with this email. Please try again.",
     "email_confirm_required": "Please confirm your email address from your inbox before logging in (or disable Confirm Email in Supabase Auth for instant pilot sign-up).",
+    "email_rate_limited": "Email sending rate limit reached (HTTP 429). Please wait a few minutes before retrying, or click 'Email already verified? Sign in' if you already confirmed.",
+    "email_delivery_failed": "Verification email could not be sent (SMTP/provider error). Please verify Supabase Email SMTP settings.",
     "invalid_email_credentials": "Incorrect email or password."
   },
   "auth": {
@@ -75,6 +77,7 @@
     "passwordLabel": "Password (min 6 chars)",
     "passwordPlaceholder": "••••••",
     "phoneSavedForOrdersHint": "Saved for order alerts, pickup coordination, and future SMS updates.",
+    "alreadyVerifiedSignIn": "Email already verified? Sign in",
     "farmer": {
       "newFarmerBtn": "New Farmer",
       "returningFarmerBtn": "Already Registered",

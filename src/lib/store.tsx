@@ -205,7 +205,7 @@ export type AuthResult<T = unknown> =
   | {
       ok: false;
       errorCode: string;
-      meta?: { minutesLeft?: number; attemptsLeft?: number };
+      meta?: { minutesLeft?: number; attemptsLeft?: number; rawMessage?: string };
     };
 
 interface StoreContextValue {
@@ -619,11 +619,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
     if (error) {
       const msg = error.message.toLowerCase();
+      console.error("[signUpWithEmailPassword]", error.status, error.message);
       if (msg.includes("already registered") || msg.includes("already exists")) {
         return { ok: false, errorCode: "email_already_registered" };
       }
-      console.error("[signUpWithEmailPassword]", error.message);
-      return { ok: false, errorCode: "email_signup_failed" };
+      if (
+        error.status === 429 ||
+        msg.includes("rate limit") ||
+        msg.includes("too many requests") ||
+        msg.includes("after ")
+      ) {
+        return {
+          ok: false,
+          errorCode: "email_rate_limited",
+          meta: { rawMessage: error.message },
+        };
+      }
+      if (
+        msg.includes("smtp") ||
+        msg.includes("email") ||
+        msg.includes("sending") ||
+        msg.includes("mailer")
+      ) {
+        return {
+          ok: false,
+          errorCode: "email_delivery_failed",
+          meta: { rawMessage: error.message },
+        };
+      }
+      return {
+        ok: false,
+        errorCode: "email_signup_failed",
+        meta: { rawMessage: error.message },
+      };
     }
     if (!data.session || !data.user) {
       return { ok: false, errorCode: "email_confirm_required" };
@@ -653,8 +681,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
     });
     if (error) {
-      setSyncError(`Resend verification failed: ${error.message}`);
-      return { ok: false, errorCode: "otp_send_failed" };
+      const msg = error.message.toLowerCase();
+      console.error("[resendVerificationEmail]", error.status, error.message);
+      if (
+        error.status === 429 ||
+        msg.includes("rate limit") ||
+        msg.includes("too many requests") ||
+        msg.includes("after ")
+      ) {
+        return {
+          ok: false,
+          errorCode: "email_rate_limited",
+          meta: { rawMessage: error.message },
+        };
+      }
+      return {
+        ok: false,
+        errorCode: "email_delivery_failed",
+        meta: { rawMessage: error.message },
+      };
     }
     return { ok: true, data: true };
   };
@@ -671,7 +716,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }): Promise<AuthResult<{ id: string; email: string; role: string }>> => {
     const res = await provisionAccountViaAdminApi(input);
     if (!res.ok || !res.data) {
-      return { ok: false, errorCode: "email_signup_failed" };
+      return {
+        ok: false,
+        errorCode: "email_signup_failed",
+        meta: { rawMessage: res.ok ? "Empty server response" : res.error },
+      };
     }
     await refreshLiveData("admin");
     return {
@@ -1108,7 +1157,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           : { ok: false, errorCode: "invalid_pin" };
       }
       const official = json.data;
-      const live = await fetchLiveSupabaseSnapshot(readSnapshot());
+      const live = await fetchLiveSupabaseSnapshot(readSnapshot(), {
+        role: "government",
+        force: true,
+      });
       const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
       writeState({
         ...base,
@@ -1403,7 +1455,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         await sb.auth.signOut();
         return { ok: false, errorCode: "invalid_admin_credentials" };
       }
-      const live = await fetchLiveSupabaseSnapshot(readSnapshot());
+      const live = await fetchLiveSupabaseSnapshot(readSnapshot(), {
+        role: "admin",
+        force: true,
+      });
       const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
       writeState({
         ...base,

@@ -144,7 +144,7 @@ export default function MarketersAuthPage() {
           setError(null);
           return;
         }
-        setError(formatAuthError(t, authRes.errorCode));
+        setError(formatAuthError(t, authRes.errorCode, authRes.meta));
         return;
       }
       resolvedUid = authRes.data.uid;
@@ -247,6 +247,13 @@ export default function MarketersAuthPage() {
           <EmailVerificationNotice
             email={verifyEmailPrompt}
             redirectPath="/marketers"
+            onGoToLogin={() => {
+              setLoginEmail(verifyEmailPrompt);
+              setAuthMethod("email");
+              setTab("login");
+              setVerifyEmailPrompt(null);
+              setError(null);
+            }}
           />
         )}
       </div>

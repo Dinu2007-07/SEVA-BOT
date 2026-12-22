@@ -47,6 +47,8 @@
     "email_already_registered": "यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन का उपयोग करें।",
     "email_signup_failed": "इस ईमेल से खाता नहीं बन सका। कृपया पुनः प्रयास करें।",
     "email_confirm_required": "लॉगिन से पहले कृपया अपने इनबॉक्स से ईमेल की पुष्टि करें (या तुरंत पायलट पंजीकरण के लिए Supabase Auth में Confirm Email बंद करें)।",
+    "email_rate_limited": "ईमेल भेजने की सीमा पूरी हो गई है (HTTP 429)। कृपया कुछ मिनट बाद पुनः प्रयास करें।",
+    "email_delivery_failed": "सत्यापन ईमेल भेजा नहीं जा सका (SMTP/प्रदाता त्रुटि)। कृपया Supabase ईमेल सेटिंग्स जांचें।",
     "invalid_email_credentials": "गलत ईमेल या पासवर्ड।"
   },
   "auth": {
@@ -75,6 +77,7 @@
     "passwordLabel": "पासवर्ड (कम से कम 6 अक्षर)",
     "passwordPlaceholder": "••••••",
     "phoneSavedForOrdersHint": "ऑर्डर अपडेट, पिकअप समन्वय और भविष्य के SMS अलर्ट के लिए सहेजा जाएगा।",
+    "alreadyVerifiedSignIn": "ईमेल पहले ही सत्यापित है? लॉगिन करें",
     "farmer": {
       "newFarmerBtn": "नया किसान",
       "returningFarmerBtn": "पहले से पंजीकृत",

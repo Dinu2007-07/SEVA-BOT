@@ -137,7 +137,7 @@ export default function TransportersAuthPage() {
           setError(null);
           return;
         }
-        setError(formatAuthError(t, authRes.errorCode));
+        setError(formatAuthError(t, authRes.errorCode, authRes.meta));
         return;
       }
       resolvedUid = authRes.data.uid;
@@ -242,6 +242,13 @@ export default function TransportersAuthPage() {
           <EmailVerificationNotice
             email={verifyEmailPrompt}
             redirectPath="/transporters"
+            onGoToLogin={() => {
+              setLoginEmail(verifyEmailPrompt);
+              setAuthMethod("email");
+              setTab("login");
+              setVerifyEmailPrompt(null);
+              setError(null);
+            }}
           />
         )}
       </div>

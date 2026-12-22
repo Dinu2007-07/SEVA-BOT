@@ -26,7 +26,7 @@ import type { VerificationStatus } from "@/lib/types";
 export function formatAuthError(
   t: Messages,
   errorCode: string,
-  meta?: { minutesLeft?: number; attemptsLeft?: number }
+  meta?: { minutesLeft?: number; attemptsLeft?: number; rawMessage?: string }
 ): string {
   const dict = t.authErrors as Record<string, string>;
   let msg = dict[errorCode] ?? t.authErrors.required_fields;
@@ -35,6 +35,9 @@ export function formatAuthError(
   }
   if (meta?.attemptsLeft !== undefined) {
     msg = msg.replace("{attempts}", String(meta.attemptsLeft));
+  }
+  if (meta?.rawMessage) {
+    msg = `${msg} (${meta.rawMessage})`;
   }
   return msg;
 }
@@ -110,10 +113,13 @@ export function ErrorBanner({ message }: { message: string | null }) {
 export function EmailVerificationNotice({
   email,
   redirectPath,
+  onGoToLogin,
 }: {
   email: string;
   redirectPath: string;
+  onGoToLogin?: () => void;
 }) {
+  const { t } = useTranslation();
   const { resendVerificationEmail } = useStore();
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -123,10 +129,14 @@ export function EmailVerificationNotice({
     if (sending || !email.trim()) return;
     setSending(true);
     setResendErr(null);
-    const res = await resendVerificationEmail(email.trim().toLowerCase(), redirectPath);
+    setSent(false);
+    const res = await resendVerificationEmail(
+      email.trim().toLowerCase(),
+      redirectPath
+    );
     setSending(false);
     if (!res.ok) {
-      setResendErr("Could not resend verification email. Please try again in a minute.");
+      setResendErr(formatAuthError(t, res.errorCode, res.meta));
       return;
     }
     setSent(true);
@@ -162,15 +172,26 @@ export function EmailVerificationNotice({
           <Mail className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{sending ? "Sending..." : "Resend verification email"}</span>
         </button>
+        {onGoToLogin && (
+          <button
+            type="button"
+            onClick={onGoToLogin}
+            className="seva-interactive inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#059669]/40 bg-white px-3.5 py-1.5 text-xs font-bold text-[#065F46] hover:bg-[#ECFDF5] cursor-pointer"
+          >
+            <span>{t.auth.alreadyVerifiedSignIn}</span>
+          </button>
+        )}
         {sent && (
           <span className="text-xs font-bold text-[#065F46]">
             Verification email resent!
           </span>
         )}
-        {resendErr && (
-          <span className="text-xs font-bold text-[#991B1B]">{resendErr}</span>
-        )}
       </div>
+      {resendErr && (
+        <p className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-bold text-[#991B1B]">
+          {resendErr}
+        </p>
+      )}
     </div>
   );
 }

@@ -166,7 +166,7 @@ export default function FarmerAuthPage() {
           setError(null);
           return;
         }
-        setError(formatAuthError(t, authRes.errorCode));
+        setError(formatAuthError(t, authRes.errorCode, authRes.meta));
         return;
       }
       resolvedUid = authRes.data.uid;
@@ -284,6 +284,13 @@ export default function FarmerAuthPage() {
           <EmailVerificationNotice
             email={verifyEmailPrompt}
             redirectPath="/farmer"
+            onGoToLogin={() => {
+              setLoginEmail(verifyEmailPrompt);
+              setAuthMethod("email");
+              setMode("login");
+              setVerifyEmailPrompt(null);
+              setError(null);
+            }}
           />
         )}
       </div>
