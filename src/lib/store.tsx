@@ -23,11 +23,13 @@ import {
 } from "@/lib/seedData";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import {
+  clearPinSessionCookieClient,
   clearTripSosViaAdminApi,
   deleteCropListingInSupabase,
   deleteGovtOfficialInSupabase,
   fetchAuthenticatedUserRecord,
   fetchLiveSupabaseSnapshot,
+  fetchOwnSupabaseProfileRole,
   getAuthenticatedSupabaseUid,
   invalidateSupabaseSnapshotCache,
   provisionAccountViaAdminApi,
@@ -46,6 +48,8 @@ import {
   syncTransportTripToSupabase,
   syncUserReportToSupabase,
   syncVerificationToSupabase,
+  verifyAdminPinSession,
+  verifyGovtPinSession,
   type SupabaseSnapshotRole,
 } from "@/lib/supabaseSync";
 import type {
@@ -415,27 +419,160 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const [syncError, setSyncError] = useState<string | null>(null);
   const clearSyncError = useCallback(() => setSyncError(null), []);
+  const authGenRef = useRef(0);
+  const govtLoginAttemptRef = useRef(0);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     setSupabaseSyncErrorListener((msg) => setSyncError(msg));
     let active = true;
-    const hydrate = async (force = false) => {
+    const getActiveRoleFromSessions = (
+      sessions: SevaBotState["sessions"]
+    ): SupabaseSnapshotRole | null => {
+      if (sessions.adminId) return "admin";
+      if (sessions.govtEmail) return "government";
+      if (sessions.farmerId) return "farmer";
+      if (sessions.transporterId) return "transporter";
+      if (sessions.marketerId) return "marketer";
+      return null;
+    };
+
+    const createCleanSupabaseState = (): SevaBotState => ({
+      ...EMPTY_PRODUCTION_STATE,
+      kmRates: BASE_STATE.kmRates,
+      sessions: { ...EMPTY_PRODUCTION_STATE.sessions },
+    });
+
+    const clearPrivilegedSession = (role: "admin" | "government") => {
+      authGenRef.current += 1;
+      invalidateSupabaseSnapshotCache();
+      void clearPinSessionCookieClient(role);
+      writeState(createCleanSupabaseState());
+    };
+
+    const hydrate = async (force = false, revalidatePrivileged = false) => {
+      const gen = authGenRef.current;
+      const current = readSnapshot();
+      const existingRole = getActiveRoleFromSessions(current.sessions);
+
+      if (existingRole) {
+        if (
+          revalidatePrivileged &&
+          (existingRole === "admin" || existingRole === "government")
+        ) {
+          const check =
+            existingRole === "admin"
+              ? await verifyAdminPinSession()
+              : await verifyGovtPinSession();
+          if (!active || gen !== authGenRef.current) return;
+          if (check.status === "unauthorized") {
+            clearPrivilegedSession(existingRole);
+            return;
+          }
+        }
+
+        const liveState = await fetchLiveSupabaseSnapshot(current, {
+          role: existingRole,
+          force,
+        });
+        if (!active || gen !== authGenRef.current || !liveState) return;
+        const latest = readSnapshot();
+        writeState({
+          ...latest,
+          ...liveState,
+          sessions: latest.sessions,
+        });
+        return;
+      }
+
+      const ownProfile = await fetchOwnSupabaseProfileRole();
+      if (!active || gen !== authGenRef.current || !ownProfile) return;
+
+      if (ownProfile.role === "admin") {
+        const adminCheck = await verifyAdminPinSession();
+        if (!active || gen !== authGenRef.current) return;
+        if (adminCheck.status !== "valid") return;
+        const verifiedAdmin = adminCheck.data;
+        const liveState = await fetchLiveSupabaseSnapshot(readSnapshot(), {
+          role: "admin",
+          force,
+        });
+        if (!active || gen !== authGenRef.current) return;
+        const latest = readSnapshot();
+        const base = liveState ? { ...latest, ...liveState } : latest;
+        writeState({
+          ...base,
+          admins: [
+            verifiedAdmin,
+            ...base.admins.filter((a) => a.id !== verifiedAdmin.id),
+          ],
+          sessions: { ...latest.sessions, adminId: verifiedAdmin.id },
+        });
+        return;
+      }
+
+      if (ownProfile.role === "government") {
+        const govtCheck = await verifyGovtPinSession();
+        if (!active || gen !== authGenRef.current) return;
+        if (govtCheck.status !== "valid") return;
+        const verifiedGovt = govtCheck.data;
+        const liveState = await fetchLiveSupabaseSnapshot(readSnapshot(), {
+          role: "government",
+          force,
+        });
+        if (!active || gen !== authGenRef.current) return;
+        const latest = readSnapshot();
+        const base = liveState ? { ...latest, ...liveState } : latest;
+        const govtEmailLower = verifiedGovt.email.toLowerCase();
+        writeState({
+          ...base,
+          govtAllowlist: [
+            verifiedGovt,
+            ...base.govtAllowlist.filter(
+              (g) => g.email.toLowerCase() !== govtEmailLower
+            ),
+          ],
+          sessions: { ...latest.sessions, govtEmail: verifiedGovt.email },
+        });
+        return;
+      }
+
       const liveState = await fetchLiveSupabaseSnapshot(readSnapshot(), {
+        role: ownProfile.role,
         force,
       });
-      if (active && liveState) {
-        writeState({
-          ...readSnapshot(),
-          ...liveState,
-        });
+      if (!active || gen !== authGenRef.current || !liveState) return;
+      const latest = readSnapshot();
+      const base = { ...latest, ...liveState };
+      const nextSessions = { ...latest.sessions };
+
+      if (
+        ownProfile.role === "farmer" &&
+        base.farmers.some((f) => f.id === ownProfile.id)
+      ) {
+        nextSessions.farmerId = ownProfile.id;
+      } else if (
+        ownProfile.role === "transporter" &&
+        base.transporters.some((tr) => tr.id === ownProfile.id)
+      ) {
+        nextSessions.transporterId = ownProfile.id;
+      } else if (
+        ownProfile.role === "marketer" &&
+        base.marketers.some((m) => m.id === ownProfile.id)
+      ) {
+        nextSessions.marketerId = ownProfile.id;
       }
+
+      writeState({
+        ...base,
+        sessions: nextSessions,
+      });
     };
-    void hydrate(false);
+    void hydrate(false, false);
 
     const onFocus = () => {
       if (document.visibilityState === "visible") {
-        void hydrate(false);
+        void hydrate(false, true);
       }
     };
     window.addEventListener("focus", onFocus);
@@ -446,7 +583,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ? sb.auth.onAuthStateChange((event) => {
           if (event === "SIGNED_IN") {
             invalidateSupabaseSnapshotCache();
-            void hydrate(true);
+            void hydrate(true, false);
+          } else if (event === "SIGNED_OUT") {
+            authGenRef.current += 1;
+            invalidateSupabaseSnapshotCache();
+            writeState(createCleanSupabaseState());
           }
         })
       : { data: { subscription: null } };
@@ -796,12 +937,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const loginRoleFromSupabase = async (
     role: "farmer" | "transporter" | "marketer"
   ): Promise<AuthResult<unknown>> => {
+    const startGen = authGenRef.current;
     const record = await fetchAuthenticatedUserRecord(role);
+    if (authGenRef.current !== startGen) {
+      return { ok: false, errorCode: "supabase_session_required" };
+    }
     if (!record) {
       return { ok: false, errorCode: "account_not_found" };
     }
     const live = await fetchLiveSupabaseSnapshot(readSnapshot(), { role });
+    if (authGenRef.current !== startGen) {
+      return { ok: false, errorCode: "supabase_session_required" };
+    }
     const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
+    authGenRef.current += 1;
 
     if (record.kind === "farmer") {
       const farmers = [
@@ -1124,6 +1273,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     email: string,
     pin: string
   ): Promise<AuthResult<GovtOfficial>> => {
+    const attemptId = ++govtLoginAttemptRef.current;
     const cleanEmail = email.trim().toLowerCase();
     if (!isSupabaseConfigured) {
       return verifyGovtPin(cleanEmail, pin);
@@ -1136,6 +1286,46 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!sessData.session?.access_token) {
       return { ok: false, errorCode: "supabase_session_required" };
     }
+    const startedUserId = sessData.session.user?.id ?? null;
+    const startGen = authGenRef.current;
+
+    const cleanupStaleGovtLogin = async () => {
+      const cleanupGen = authGenRef.current;
+      const canStillCleanup = () => {
+        if (authGenRef.current !== cleanupGen) return false;
+        if (govtLoginAttemptRef.current !== attemptId) return false;
+        const curSessions = readSnapshot().sessions;
+        return !(
+          curSessions.farmerId ||
+          curSessions.transporterId ||
+          curSessions.marketerId ||
+          curSessions.adminId ||
+          curSessions.govtEmail
+        );
+      };
+
+      try {
+        if (!canStillCleanup()) return;
+        const { data: cur } = await sb.auth.getSession();
+        const curUserId = cur.session?.user?.id ?? null;
+        if (curUserId && startedUserId && curUserId !== startedUserId) {
+          return;
+        }
+        if (!canStillCleanup()) return;
+        await clearPinSessionCookieClient("government");
+        if (
+          curUserId &&
+          startedUserId &&
+          curUserId === startedUserId &&
+          canStillCleanup()
+        ) {
+          await sb.auth.signOut().catch(() => {});
+        }
+      } catch {
+        // Best-effort cleanup only.
+      }
+    };
+
     try {
       const res = await fetch("/api/auth/government", {
         method: "POST",
@@ -1156,17 +1346,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ? json
           : { ok: false, errorCode: "invalid_pin" };
       }
+      if (authGenRef.current !== startGen) {
+        await cleanupStaleGovtLogin();
+        return { ok: false, errorCode: "supabase_session_required" };
+      }
       const official = json.data;
       const live = await fetchLiveSupabaseSnapshot(readSnapshot(), {
         role: "government",
         force: true,
       });
+      if (authGenRef.current !== startGen) {
+        await cleanupStaleGovtLogin();
+        return { ok: false, errorCode: "supabase_session_required" };
+      }
       const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
+      authGenRef.current += 1;
       writeState({
         ...base,
         govtAllowlist: [
           official,
-          ...base.govtAllowlist.filter((g) => g.email !== official.email),
+          ...base.govtAllowlist.filter(
+            (g) => g.email.toLowerCase() !== official.email.toLowerCase()
+          ),
         ],
         sessions: { ...base.sessions, govtEmail: official.email },
       });
@@ -1433,12 +1634,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!sb) {
       return { ok: false, errorCode: "invalid_admin_credentials" };
     }
+    const startGen = authGenRef.current;
     const { data: authData, error: authErr } =
       await sb.auth.signInWithPassword({
         email: identifier.trim().toLowerCase(),
         password,
       });
     if (authErr || !authData.session?.access_token) {
+      return { ok: false, errorCode: "invalid_admin_credentials" };
+    }
+    if (authGenRef.current !== startGen) {
+      await sb.auth.signOut().catch(() => {});
       return { ok: false, errorCode: "invalid_admin_credentials" };
     }
     try {
@@ -1455,11 +1661,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         await sb.auth.signOut();
         return { ok: false, errorCode: "invalid_admin_credentials" };
       }
+      if (authGenRef.current !== startGen) {
+        await clearPinSessionCookieClient("admin");
+        await sb.auth.signOut().catch(() => {});
+        return { ok: false, errorCode: "invalid_admin_credentials" };
+      }
       const live = await fetchLiveSupabaseSnapshot(readSnapshot(), {
         role: "admin",
         force: true,
       });
+      if (authGenRef.current !== startGen) {
+        await clearPinSessionCookieClient("admin");
+        await sb.auth.signOut().catch(() => {});
+        return { ok: false, errorCode: "invalid_admin_credentials" };
+      }
       const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
+      authGenRef.current += 1;
       writeState({
         ...base,
         admins: [
@@ -1470,6 +1687,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, data: json.data };
     } catch {
+      await sb.auth.signOut().catch(() => {});
       return { ok: false, errorCode: "invalid_admin_credentials" };
     }
   };
@@ -2417,17 +2635,33 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const logoutRole = (
     role: "farmer" | "government" | "transporters" | "marketers" | "admin"
   ) => {
-    const nextSessions = { ...state.sessions };
+    authGenRef.current += 1;
+    invalidateSupabaseSnapshotCache();
+    if (isSupabaseConfigured) {
+      const sb = getSupabaseClient();
+      writeState({
+        ...EMPTY_PRODUCTION_STATE,
+        kmRates: BASE_STATE.kmRates,
+        sessions: { ...EMPTY_PRODUCTION_STATE.sessions },
+      });
+      const tasks: Array<Promise<unknown>> = [];
+      if (role === "admin" || role === "government") {
+        tasks.push(clearPinSessionCookieClient(role));
+      }
+      if (sb) {
+        tasks.push(sb.auth.signOut().catch(() => {}));
+      }
+      void Promise.allSettled(tasks);
+      return;
+    }
+    const latest = readSnapshot();
+    const nextSessions = { ...latest.sessions };
     if (role === "farmer") nextSessions.farmerId = null;
     if (role === "government") nextSessions.govtEmail = null;
     if (role === "transporters") nextSessions.transporterId = null;
     if (role === "marketers") nextSessions.marketerId = null;
     if (role === "admin") nextSessions.adminId = null;
-    writeState({ ...state, sessions: nextSessions });
-    invalidateSupabaseSnapshotCache();
-    if (isSupabaseConfigured) {
-      void getSupabaseClient()?.auth.signOut();
-    }
+    writeState({ ...latest, sessions: nextSessions });
   };
 
   const resetDemoData = () => {
@@ -2448,8 +2682,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
   const activeGovt = useMemo(
     () =>
-      state.govtAllowlist.find((g) => g.email === state.sessions.govtEmail) ??
-      null,
+      state.govtAllowlist.find(
+        (g) =>
+          g.email.toLowerCase() === state.sessions.govtEmail?.toLowerCase()
+      ) ?? null,
     [state.govtAllowlist, state.sessions.govtEmail]
   );
   const activeTransporter = useMemo(

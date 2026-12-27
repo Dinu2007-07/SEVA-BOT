@@ -1,11 +1,54 @@
 import { NextResponse } from "next/server";
 import {
+  clearPinSessionCookie,
+  setPinSessionCookie,
+  verifyPinSessionCookie,
+} from "@/lib/pinSessionCookie";
+import {
   getSupabaseAdminClient,
+  requireVerifiedAdmin,
   verifySupabaseUserFromRequest,
 } from "@/lib/supabaseAdmin";
 
 interface AdminAuthBody {
   pin?: string;
+}
+
+export async function GET(req: Request) {
+  const auth = await requireVerifiedAdmin(req);
+  if (!auth.ok) return auth.response;
+
+  if (!verifyPinSessionCookie(req, "admin", auth.user)) {
+    return NextResponse.json(
+      { ok: false, errorCode: "pin_session_required" },
+      { status: 401 }
+    );
+  }
+
+  const cleanEmail = auth.user.email?.trim().toLowerCase() ?? "";
+  const { data: profile } = await auth.admin
+    .from("profiles")
+    .select("full_name")
+    .eq("auth_user_id", auth.user.id)
+    .maybeSingle();
+
+  return NextResponse.json({
+    ok: true,
+    data: {
+      id: auth.user.id,
+      adminCode: "SEVA-ADMIN-LIVE",
+      email: cleanEmail,
+      fullName: profile?.full_name || "GreenTech Control Tower",
+      password: "",
+      securityPin: "",
+    },
+  });
+}
+
+export async function DELETE() {
+  const res = NextResponse.json({ ok: true });
+  clearPinSessionCookie(res, "admin");
+  return res;
 }
 
 export async function POST(req: Request) {
@@ -75,7 +118,7 @@ export async function POST(req: Request) {
     verified_badge: true,
   });
 
-  return NextResponse.json({
+  const res = NextResponse.json({
     ok: true,
     data: {
       id: user.id,
@@ -86,4 +129,6 @@ export async function POST(req: Request) {
       securityPin: "",
     },
   });
+  setPinSessionCookie(res, "admin", user);
+  return res;
 }
