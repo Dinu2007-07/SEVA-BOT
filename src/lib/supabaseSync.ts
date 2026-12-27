@@ -1,6 +1,7 @@
 import { maskAadhaarNumber, maskAadhaarOrPan } from "@/lib/compliance";
 import { getSupabaseClient } from "@/lib/supabase";
 import type {
+  AdminAccount,
   BuyerCategory,
   CropListing,
   EscrowStatus,
@@ -169,6 +170,112 @@ async function adminApiRequest<T = unknown>(
 export async function getAuthenticatedSupabaseUid(): Promise<string | null> {
   const auth = await getSessionTokenAndUser();
   return auth?.user.id ?? null;
+}
+
+export async function fetchOwnSupabaseProfileRole(): Promise<{
+  id: string;
+  role: SupabaseSnapshotRole;
+  email?: string;
+} | null> {
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return null;
+  const { sb, user } = auth;
+  const { data, error } = await sb
+    .from("profiles")
+    .select("id, role, email")
+    .eq("auth_user_id", user.id)
+    .maybeSingle();
+  if (error || !data) return null;
+  const r = data.role;
+  if (
+    r !== "farmer" &&
+    r !== "transporter" &&
+    r !== "marketer" &&
+    r !== "government" &&
+    r !== "admin"
+  ) {
+    return null;
+  }
+  return {
+    id: String(data.id),
+    role: r,
+    email: data.email ? String(data.email) : user.email ?? undefined,
+  };
+}
+
+export type PinSessionCheckResult<T> =
+  | { status: "valid"; data: T }
+  | { status: "unauthorized" }
+  | { status: "error" };
+
+export async function verifyAdminPinSession(): Promise<
+  PinSessionCheckResult<AdminAccount>
+> {
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return { status: "unauthorized" };
+  try {
+    const res = await fetch("/api/auth/admin", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${auth.accessToken}` },
+      credentials: "same-origin",
+    });
+    if (res.status === 401 || res.status === 403) {
+      return { status: "unauthorized" };
+    }
+    if (!res.ok) return { status: "error" };
+    const json = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      data?: AdminAccount;
+    };
+    return json.ok && json.data
+      ? { status: "valid", data: json.data }
+      : { status: "error" };
+  } catch {
+    return { status: "error" };
+  }
+}
+
+export async function verifyGovtPinSession(): Promise<
+  PinSessionCheckResult<GovtOfficial>
+> {
+  const auth = await getSessionTokenAndUser();
+  if (!auth) return { status: "unauthorized" };
+  try {
+    const res = await fetch("/api/auth/government", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${auth.accessToken}` },
+      credentials: "same-origin",
+    });
+    if (res.status === 401 || res.status === 403) {
+      return { status: "unauthorized" };
+    }
+    if (!res.ok) return { status: "error" };
+    const json = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      data?: GovtOfficial;
+    };
+    return json.ok && json.data
+      ? { status: "valid", data: json.data }
+      : { status: "error" };
+  } catch {
+    return { status: "error" };
+  }
+}
+
+export async function clearPinSessionCookieClient(
+  role: "admin" | "government"
+): Promise<void> {
+  const endpoint =
+    role === "admin" ? "/api/auth/admin" : "/api/auth/government";
+  try {
+    await fetch(endpoint, {
+      method: "DELETE",
+      credentials: "same-origin",
+      keepalive: true,
+    });
+  } catch {
+    // Best-effort cookie clear on logout.
+  }
 }
 
 export type SupabaseSnapshotRole =
@@ -810,10 +917,10 @@ export async function fetchLiveSupabaseSnapshot(
 
   const runFetch = async (): Promise<Partial<SevaBotState> | null> => {
     try {
-      let activeRole: SupabaseSnapshotRole =
-        options?.role ?? inferSessionRole(current) ?? "admin";
+      let activeRole: SupabaseSnapshotRole | null =
+        options?.role ?? inferSessionRole(current);
 
-      if (!options?.role && !inferSessionRole(current)) {
+      if (!activeRole) {
         const { data: ownProfile } = await sb
           .from("profiles")
           .select("role")
@@ -829,6 +936,10 @@ export async function fetchLiveSupabaseSnapshot(
         ) {
           activeRole = r;
         }
+      }
+
+      if (!activeRole) {
+        return null;
       }
 
       // Trigger expired listing purge in the background only for farmers (never blocks /admin).
