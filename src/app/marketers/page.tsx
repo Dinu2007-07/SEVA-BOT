@@ -179,7 +179,7 @@ export default function MarketersAuthPage() {
       );
       setBusy(false);
       if (!res.ok) {
-        setError(formatAuthError(t, res.errorCode));
+        setError(formatAuthError(t, res.errorCode, res.meta));
         return;
       }
       setError(null);

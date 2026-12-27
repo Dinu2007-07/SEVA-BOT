@@ -31,6 +31,7 @@ export default function GovernmentAuthPage() {
     trustGovtDevice,
     verifyGovtPinAsync,
     unlockGovtDemoLock,
+    eventDemoLogin,
   } = useStore();
 
   const [stage, setStage] = useState<"email" | "email_otp" | "pin">("email");
@@ -40,6 +41,9 @@ export default function GovernmentAuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [isPinLocked, setIsPinLocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showEventDemo, setShowEventDemo] = useState(false);
+  const [demoEmail, setDemoEmail] = useState("");
+  const [demoPassword, setDemoPassword] = useState("");
 
   const g = t.auth.government;
   const inputCls =
@@ -269,6 +273,63 @@ export default function GovernmentAuthPage() {
           )}
         </form>
       )}
+
+      {/* Reversible Event Demo Login (env-gated server-side; zero hardcoded creds) */}
+      <div className="mt-6 rounded-2xl border border-[#D4AF37]/45 bg-[#FEF9E7]/60 p-4">
+        <button
+          type="button"
+          onClick={() => {
+            setShowEventDemo((prev) => !prev);
+            setError(null);
+          }}
+          className="text-xs font-extrabold text-[#06140F] underline decoration-[#D4AF37] underline-offset-4 cursor-pointer"
+        >
+          {showEventDemo ? "Hide Event Demo Login" : "Event Demo Login (env-gated)"}
+        </button>
+
+        {showEventDemo && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (busy) return;
+              setBusy(true);
+              setError(null);
+              void eventDemoLogin("government", demoEmail, demoPassword)
+                .then((res) => {
+                  if (!res.ok) {
+                    setError(formatAuthError(t, res.errorCode, res.meta));
+                  }
+                })
+                .finally(() => setBusy(false));
+            }}
+            className="mt-3 grid gap-3 sm:grid-cols-3"
+          >
+            <input
+              type="email"
+              required
+              value={demoEmail}
+              onChange={(e) => setDemoEmail(e.target.value)}
+              placeholder="Demo email"
+              className={inputCls}
+            />
+            <input
+              type="password"
+              required
+              value={demoPassword}
+              onChange={(e) => setDemoPassword(e.target.value)}
+              placeholder="Demo password"
+              className={inputCls}
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="seva-interactive min-h-11 rounded-xl bg-[#06140F] px-4 text-xs font-bold text-[#10B981] hover:bg-[#0B261C] disabled:opacity-50 cursor-pointer"
+            >
+              {busy ? "Signing in..." : "Sign In (Demo)"}
+            </button>
+          </form>
+        )}
+      </div>
 
       {/* Demo Helper (only when Supabase is NOT configured) */}
       {!isSupabaseConfigured && (

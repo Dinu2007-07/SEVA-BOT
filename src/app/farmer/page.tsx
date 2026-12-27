@@ -212,7 +212,7 @@ export default function FarmerAuthPage() {
           setError(null);
           return;
         }
-        setError(formatAuthError(t, res.errorCode));
+        setError(formatAuthError(t, res.errorCode, res.meta));
         return;
       }
       setError(null);

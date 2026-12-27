@@ -256,6 +256,11 @@ interface StoreContextValue {
   loginRoleFromSupabase: (
     role: "farmer" | "transporter" | "marketer"
   ) => Promise<AuthResult<unknown>>;
+  eventDemoLogin: (
+    role: "farmer" | "marketer" | "transporter" | "government" | "admin",
+    email: string,
+    password: string
+  ) => Promise<AuthResult<unknown>>;
   registerFarmer: (input: FarmerSignUpInput) => AuthResult<FarmerAccount>;
   loginFarmerByPhone: (phone: string) => AuthResult<FarmerAccount>;
   checkGovtEmail: (
@@ -420,6 +425,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const clearSyncError = useCallback(() => setSyncError(null), []);
   const authGenRef = useRef(0);
+  const logoutGenRef = useRef(0);
   const govtLoginAttemptRef = useRef(0);
 
   useEffect(() => {
@@ -445,6 +451,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     const clearPrivilegedSession = (role: "admin" | "government") => {
       authGenRef.current += 1;
+      logoutGenRef.current += 1;
       invalidateSupabaseSnapshotCache();
       void clearPinSessionCookieClient(role);
       writeState(createCleanSupabaseState());
@@ -874,6 +881,127 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
   };
 
+  const eventDemoLogin = async (
+    role: "farmer" | "marketer" | "transporter" | "government" | "admin",
+    email: string,
+    password: string
+  ): Promise<AuthResult<unknown>> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { ok: false, errorCode: "invalid_email" };
+    }
+    if (!password) {
+      return {
+        ok: false,
+        errorCode: "invalid_email_credentials",
+        meta: { rawMessage: "Password is required." },
+      };
+    }
+    try {
+      const res = await fetch("/api/auth/demo-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role, email: cleanEmail, password }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        session?: { access_token: string; refresh_token: string } | null;
+        account?: Record<string, unknown>;
+      };
+      if (!res.ok || !json.ok || !json.account) {
+        return {
+          ok: false,
+          errorCode:
+            role === "admin"
+              ? "invalid_admin_credentials"
+              : "invalid_email_credentials",
+          meta: {
+            rawMessage: json.error || `HTTP ${res.status}`,
+          },
+        };
+      }
+
+      const sb = getSupabaseClient();
+      if (sb && json.session?.access_token && json.session?.refresh_token) {
+        await sb.auth.setSession({
+          access_token: json.session.access_token,
+          refresh_token: json.session.refresh_token,
+        });
+      }
+
+      const live = isSupabaseConfigured
+        ? await fetchLiveSupabaseSnapshot(readSnapshot(), {
+            role,
+            force: true,
+          })
+        : null;
+      const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
+      authGenRef.current += 1;
+
+      if (role === "farmer") {
+        const acc = json.account as unknown as FarmerAccount;
+        writeState({
+          ...base,
+          farmers: [acc, ...base.farmers.filter((f) => f.id !== acc.id)],
+          sessions: { ...base.sessions, farmerId: acc.id },
+        });
+        return { ok: true, data: acc };
+      }
+      if (role === "marketer") {
+        const acc = json.account as unknown as MarketerAccount;
+        writeState({
+          ...base,
+          marketers: [acc, ...base.marketers.filter((m) => m.id !== acc.id)],
+          sessions: { ...base.sessions, marketerId: acc.id },
+        });
+        return { ok: true, data: acc };
+      }
+      if (role === "transporter") {
+        const acc = json.account as unknown as TransporterAccount;
+        writeState({
+          ...base,
+          transporters: [
+            acc,
+            ...base.transporters.filter((t) => t.id !== acc.id),
+          ],
+          sessions: { ...base.sessions, transporterId: acc.id },
+        });
+        return { ok: true, data: acc };
+      }
+      if (role === "government") {
+        const acc = json.account as unknown as GovtOfficial;
+        writeState({
+          ...base,
+          govtAllowlist: [
+            acc,
+            ...base.govtAllowlist.filter((g) => g.email !== acc.email),
+          ],
+          sessions: { ...base.sessions, govtEmail: acc.email },
+        });
+        return { ok: true, data: acc };
+      }
+      const acc = json.account as unknown as AdminAccount;
+      writeState({
+        ...base,
+        admins: [acc, ...base.admins.filter((a) => a.id !== acc.id)],
+        sessions: { ...base.sessions, adminId: acc.id },
+      });
+      return { ok: true, data: acc };
+    } catch (err) {
+      return {
+        ok: false,
+        errorCode:
+          role === "admin"
+            ? "invalid_admin_credentials"
+            : "invalid_email_credentials",
+        meta: {
+          rawMessage: err instanceof Error ? err.message : "Network error",
+        },
+      };
+    }
+  };
+
   const loginWithEmailPassword = async (
     role: "farmer" | "transporter" | "marketer",
     email: string,
@@ -926,27 +1054,40 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
     if (error || !data.session) {
       const msg = error?.message.toLowerCase() ?? "";
+      // Try server-side Event Demo Login if enabled (never exposes creds to client).
+      const demoRes = await eventDemoLogin(role, cleanEmail, password);
+      if (demoRes.ok) return demoRes;
       if (msg.includes("email not confirmed")) {
         return { ok: false, errorCode: "email_confirm_required" };
       }
-      return { ok: false, errorCode: "invalid_email_credentials" };
+      return {
+        ok: false,
+        errorCode: "invalid_email_credentials",
+        meta: error?.message ? { rawMessage: error.message } : undefined,
+      };
     }
-    return loginRoleFromSupabase(role);
+    const roleRes = await loginRoleFromSupabase(role);
+    if (!roleRes.ok) {
+      // Allow single Event Demo account to switch across roles cleanly during the event.
+      const demoRes = await eventDemoLogin(role, cleanEmail, password);
+      if (demoRes.ok) return demoRes;
+    }
+    return roleRes;
   };
 
   const loginRoleFromSupabase = async (
     role: "farmer" | "transporter" | "marketer"
   ): Promise<AuthResult<unknown>> => {
-    const startGen = authGenRef.current;
+    const startLogoutGen = logoutGenRef.current;
     const record = await fetchAuthenticatedUserRecord(role);
-    if (authGenRef.current !== startGen) {
+    if (logoutGenRef.current !== startLogoutGen) {
       return { ok: false, errorCode: "supabase_session_required" };
     }
     if (!record) {
       return { ok: false, errorCode: "account_not_found" };
     }
     const live = await fetchLiveSupabaseSnapshot(readSnapshot(), { role });
-    if (authGenRef.current !== startGen) {
+    if (logoutGenRef.current !== startLogoutGen) {
       return { ok: false, errorCode: "supabase_session_required" };
     }
     const base = live ? { ...readSnapshot(), ...live } : readSnapshot();
@@ -1634,16 +1775,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!sb) {
       return { ok: false, errorCode: "invalid_admin_credentials" };
     }
-    const startGen = authGenRef.current;
+    const startLogoutGen = logoutGenRef.current;
     const { data: authData, error: authErr } =
       await sb.auth.signInWithPassword({
         email: identifier.trim().toLowerCase(),
         password,
       });
     if (authErr || !authData.session?.access_token) {
-      return { ok: false, errorCode: "invalid_admin_credentials" };
+      const demoRes = await eventDemoLogin("admin", identifier, password);
+      if (demoRes.ok) {
+        return { ok: true, data: demoRes.data as AdminAccount };
+      }
+      return {
+        ok: false,
+        errorCode: "invalid_admin_credentials",
+        meta: authErr?.message ? { rawMessage: authErr.message } : undefined,
+      };
     }
-    if (authGenRef.current !== startGen) {
+    if (logoutGenRef.current !== startLogoutGen) {
       await sb.auth.signOut().catch(() => {});
       return { ok: false, errorCode: "invalid_admin_credentials" };
     }
@@ -1658,10 +1807,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
       const json = (await res.json()) as AuthResult<AdminAccount>;
       if (!res.ok || !json.ok) {
+        const demoRes = await eventDemoLogin("admin", identifier, password);
+        if (demoRes.ok) {
+          return { ok: true, data: demoRes.data as AdminAccount };
+        }
         await sb.auth.signOut();
-        return { ok: false, errorCode: "invalid_admin_credentials" };
+        return {
+          ok: false,
+          errorCode: "invalid_admin_credentials",
+          meta: { rawMessage: `HTTP ${res.status}` },
+        };
       }
-      if (authGenRef.current !== startGen) {
+      if (logoutGenRef.current !== startLogoutGen) {
         await clearPinSessionCookieClient("admin");
         await sb.auth.signOut().catch(() => {});
         return { ok: false, errorCode: "invalid_admin_credentials" };
@@ -1670,7 +1827,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         role: "admin",
         force: true,
       });
-      if (authGenRef.current !== startGen) {
+      if (logoutGenRef.current !== startLogoutGen) {
         await clearPinSessionCookieClient("admin");
         await sb.auth.signOut().catch(() => {});
         return { ok: false, errorCode: "invalid_admin_credentials" };
@@ -2636,6 +2793,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     role: "farmer" | "government" | "transporters" | "marketers" | "admin"
   ) => {
     authGenRef.current += 1;
+    logoutGenRef.current += 1;
     invalidateSupabaseSnapshotCache();
     if (isSupabaseConfigured) {
       const sb = getSupabaseClient();
@@ -2714,6 +2872,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     provisionAccountViaAdmin,
     loginWithEmailPassword,
     loginRoleFromSupabase,
+    eventDemoLogin,
     registerFarmer,
     loginFarmerByPhone,
     checkGovtEmail,
@@ -2809,6 +2968,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ) => actionsRef.current.loginWithEmailPassword(role, email, password),
       loginRoleFromSupabase: (role: "farmer" | "transporter" | "marketer") =>
         actionsRef.current.loginRoleFromSupabase(role),
+      eventDemoLogin: (
+        role: "farmer" | "marketer" | "transporter" | "government" | "admin",
+        email: string,
+        password: string
+      ) => actionsRef.current.eventDemoLogin(role, email, password),
       registerFarmer: (input: FarmerSignUpInput) =>
         actionsRef.current.registerFarmer(input),
       loginFarmerByPhone: (phone: string) =>
